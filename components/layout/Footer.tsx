@@ -79,6 +79,7 @@ export async function Footer() {
         <div className="mt-8 flex flex-col gap-3 border-t border-white/10 pt-5 text-sm text-[#b8c7dd] md:mt-12 md:flex-row md:items-center md:justify-between md:gap-4 md:pt-7">
           <p>© 2026 {settings.name}. Tüm hakları saklıdır.</p>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
+            <Link href="/hakkimizda" className="hover:text-primary-300">Hakkımızda</Link>
             <Link href="/kvkk" className="hover:text-primary-300">KVKK</Link>
             <Link href="/gizlilik-politikasi" className="hover:text-primary-300">Gizlilik Politikası</Link>
             <Link href="/cerez-politikasi" className="hover:text-primary-300">Çerez Politikası</Link>

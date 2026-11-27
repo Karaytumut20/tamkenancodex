@@ -1,4 +1,6 @@
 export const bayifiProfileUrl = "https://bayifi.com/p/istanbul/primesec-teknoloji";
+export const googleBusinessProfileUrl = "https://www.google.com/maps?cid=4624422082505072098";
+export const instagramProfileUrl = "https://www.instagram.com/primesec.teknoloji/";
 
 export const siteConfig = {
   name: "PrimeSec Teknoloji",
@@ -11,7 +13,7 @@ export const siteConfig = {
   city: "İstanbul",
   description:
     "PrimeSec Teknoloji; alarm, kamera, akıllı ev, yangın ihbar, PDKS, araç takip ve network çözümleri sunan güvenlik sistemleri firmasıdır.",
-  social: ["https://www.linkedin.com/company/primesec-teknoloji"],
+  social: ["https://www.linkedin.com/company/primesec-teknoloji", instagramProfileUrl],
 };
 
 export const representatives = [

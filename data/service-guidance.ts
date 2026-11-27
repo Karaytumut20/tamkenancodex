@@ -1,4 +1,11 @@
-export const serviceGuidance: Record<string, { title: string; text: string; link: { label: string; href: string } }> = {
+type ServiceGuide = {
+  title: string;
+  text: string;
+  link: { label: string; href: string };
+  comparison?: { label: string; detail: string }[];
+};
+
+export const serviceGuidance: Partial<Record<string, ServiceGuide>> = {
   "akilli-ev-sistemleri": {
     title: "Akıllı ev keşfine nasıl hazırlanılır?",
     text: "Önce otomatikleştirmek istediğiniz işlevleri sıralayın. Aydınlatma, panjur, ısıtma ve su sızıntısı uyarısı farklı cihazlar gerektirebilir. Mevcut anahtarları, internet altyapısını ve internet kesildiğinde çalışması gereken işlevleri keşifte paylaşın. Tadilat aşamasındaki bir ev ile bitmiş bir ev için kablolu ve kablosuz seçenekler ayrı değerlendirilir.",
@@ -31,7 +38,13 @@ export const serviceGuidance: Record<string, { title: string; text: string; link
   },
   "istanbul-kamera-sistemleri": {
     title: "İstanbul’da kamera kurulumu keşfinde neler değerlendirilir?",
-    text: "Keşif için konumun ilçesini, bina tipini ve görüntü almak istediğiniz alanları paylaşın. Giriş, otopark ve dış cephede aydınlatma koşulları değişebilir. Teklifte kamera konumu, kablolama, kayıt süresi ve uzaktan izleme ayarlarının hangi kapsamda teslim edileceğini kontrol edin.",
+    text: "PrimeSec Teknoloji İstanbul’da ev, iş yeri, depo ve apartmanlar için IP ve CCTV kamera kurulumu yapar. Keşif için ilçenizi, bina tipini ve izlemek istediğiniz alanları paylaşın. Kamera sayısı ve kurulum bedeli, görüş ihtiyacı, mevcut kablolama ve kayıt süresi belirlendikten sonra netleşir.",
     link: { label: "İstanbul kamera kurulumu rehberi", href: "/blog/istanbul-kamera-sistemleri-kurulum-rehberi" },
+    comparison: [
+      { label: "Kamera ve görüntü", detail: "Kamera modelini, lens açısını, montaj noktasını ve gece görüşünün hangi alanı kapsayacağını karşılaştırın." },
+      { label: "Kayıt süresi", detail: "Kayıt cihazı kapasitesini, disk boyutunu ve hedef sürenin sürekli kayıt için mi hareket algılamalı kayıt için mi hesaplandığını sorun." },
+      { label: "Montaj ve teslim", detail: "Kablolama, PoE altyapısı, mobil izleme kurulumu ve kullanıcı eğitiminin hangi kalemlere dahil olduğunu kontrol edin." },
+      { label: "Servis ve garanti", detail: "Cihaz ve montaj için geçerli koşulları, arıza durumunda aranacak hattı ve yerinde servis kapsamını yazılı isteyin." },
+    ],
   },
 };

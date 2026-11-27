@@ -132,6 +132,19 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`);
               <div className="space-y-3 border-t border-border pt-6">
                 <h3 className="text-xl font-bold text-ink">{guidance.title}</h3>
                 <p className="text-base leading-7 text-ink-muted">{guidance.text}</p>
+                {guidance.comparison && (
+                  <div className="space-y-3">
+                    <h4 className="font-bold text-ink">Kamera kurulum tekliflerini karşılaştırın</h4>
+                    <dl className="divide-y divide-border rounded-xl border border-border px-4">
+                      {guidance.comparison.map(({ label, detail }) => (
+                        <div key={label} className="grid gap-1 py-3 sm:grid-cols-[10rem_1fr] sm:gap-3">
+                          <dt className="font-semibold text-ink">{label}</dt>
+                          <dd className="text-sm leading-6 text-ink-muted">{detail}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                )}
                 <Link href={guidance.link.href} className="inline-block font-semibold text-primary-700 underline underline-offset-4">
                   {guidance.link.label}
                 </Link>

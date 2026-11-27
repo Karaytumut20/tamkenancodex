@@ -1,4 +1,4 @@
-import { bayifiProfileUrl } from "@/data/site";
+import { bayifiProfileUrl, googleBusinessProfileUrl } from "@/data/site";
 import { getBlogPosts, getServices, getSiteSettings } from "@/lib/db";
 import { isIndexableEntry, resolveCanonicalUrl } from "@/lib/seo";
 
@@ -25,9 +25,11 @@ export async function GET() {
     "",
     "## Firma ve iletişim",
     link("Ana sayfa", "/"),
+    link("PrimeSec Teknoloji firma bilgileri", "/hakkimizda"),
     link("İletişim ve keşif talebi", "/iletisim"),
     link("Proje referansları", "/referanslarimiz"),
     `- [Bayifi firma profili](${bayifiProfileUrl})`,
+    `- [Google Haritalar firma profili](${googleBusinessProfileUrl})`,
     `- Telefon: ${settings.phone}`,
     `- E-posta: ${settings.email}`,
     "",

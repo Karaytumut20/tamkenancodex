@@ -58,7 +58,7 @@ export default async function BlogDetailPage({
 
   const path = `/blog/${post.slug}`;
   const canonical = resolveCanonicalUrl(path, post.canonicalUrl);
-  const relatedService = Object.entries(serviceGuidance).find(([, guide]) => guide.link.href === path)?.[0];
+  const relatedService = Object.entries(serviceGuidance).find(([, guide]) => guide?.link.href === path)?.[0];
 
   const allProducts = await getProducts();
   const dbProducts = allProducts.slice(0, 3);

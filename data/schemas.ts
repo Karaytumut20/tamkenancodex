@@ -1,4 +1,4 @@
-import { bayifiProfileUrl, siteConfig } from "@/data/site";
+import { bayifiProfileUrl, googleBusinessProfileUrl, siteConfig } from "@/data/site";
 
 export const organizationId = siteConfig.siteUrl + "/#organization";
 export const websiteId = siteConfig.siteUrl + "/#website";
@@ -42,6 +42,7 @@ export function organizationSchema(settings: typeof siteConfig) {
     email: settings.email,
     telephone: settings.phone,
     address: settings.address,
-    sameAs: [...settings.social, bayifiProfileUrl],
+    areaServed: ["İstanbul", "Kocaeli"],
+    sameAs: [...siteConfig.social, bayifiProfileUrl, googleBusinessProfileUrl],
   };
 }

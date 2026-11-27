@@ -1,34 +1,43 @@
 import { Mail, MapPin, Phone, Building, Award, Users, CheckCircle, Sparkles } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { PageHero } from "@/components/templates/PageHero";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import type { CorporatePage } from "@/data/corporate";
-import { siteConfig } from "@/data/site";
+import { bayifiProfileUrl, googleBusinessProfileUrl, instagramProfileUrl } from "@/data/site";
+import { breadcrumbSchema, organizationId, websiteId } from "@/data/schemas";
+import { resolveCanonicalUrl } from "@/lib/seo";
 import { homeFaqs } from "@/data/faqs";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { ContactForm } from "@/components/templates/ContactForm";
 import { getSiteSettings } from "@/lib/db";
 
-export async function CorporateTemplate({ page }: { page: CorporatePage }) {
+export async function CorporateTemplate({ page }: { page: CorporatePage & { canonicalUrl?: string } }) {
   const settings = await getSiteSettings();
   const isContact = page.slug === "iletisim";
   const isAbout = page.slug === "hakkimizda" || page.slug === "kurumsal";
   const isPolicy = page.slug === "kvkk" || page.slug === "gizlilik-politikasi" || page.slug === "cerez-politikasi";
+  const canonical = resolveCanonicalUrl(`/${page.slug}`, page.canonicalUrl);
+  const pageSchema = [
+    {
+      "@context": "https://schema.org",
+      "@type": isAbout ? "AboutPage" : isContact ? "ContactPage" : "WebPage",
+      "@id": `${canonical}#webpage`,
+      name: page.title,
+      description: page.description,
+      url: canonical,
+      isPartOf: { "@id": websiteId },
+      mainEntity: isAbout || isContact ? { "@id": organizationId } : undefined,
+    },
+    breadcrumbSchema([{ name: "Ana Sayfa", url: "/" }, { name: page.title, url: canonical }]),
+  ];
 
   if (isContact) {
     return (
       <>
-        <JsonLd
-          data={{
-            "@context": "https://schema.org",
-            "@type": "WebPage",
-            name: page.title,
-            description: page.description,
-            url: `${settings.siteUrl}/${page.slug}`,
-          }}
-        />
+        <JsonLd data={pageSchema} />
         
         <PageHero 
           title="İletişime Geçin" 
@@ -142,15 +151,7 @@ export async function CorporateTemplate({ page }: { page: CorporatePage }) {
 
   return (
     <>
-      <JsonLd
-        data={{
-          "@context": "https://schema.org",
-          "@type": "WebPage",
-          name: page.title,
-          description: page.description,
-          url: `${settings.siteUrl}/${page.slug}`,
-        }}
-      />
+      <JsonLd data={pageSchema} />
       
       {/* ── Page Hero ── */}
       <PageHero title={page.title} description={page.description} crumbs={[{ label: page.title, href: `/${page.slug}` }]} />
@@ -180,22 +181,19 @@ export async function CorporateTemplate({ page }: { page: CorporatePage }) {
 
 
 
-            {/* About Page Special: Stats Cards */}
             {isAbout && (
-              <div className="grid gap-4 sm:grid-cols-3 mt-10">
-                <div className="p-6 rounded-2xl border border-border bg-white text-center">
-                  <p className="text-3xl font-black text-primary-600">1000+</p>
-                  <p className="text-xs font-extrabold text-ink-muted mt-2 uppercase tracking-wider">Mutlu Müşteri</p>
-                </div>
-                <div className="p-6 rounded-2xl border border-border bg-white text-center">
-                  <p className="text-3xl font-black text-primary-600">7/24</p>
-                  <p className="text-xs font-extrabold text-ink-muted mt-2 uppercase tracking-wider">Kesintisiz Destek</p>
-                </div>
-                <div className="p-6 rounded-2xl border border-border bg-white text-center">
-                  <p className="text-3xl font-black text-primary-600">%100</p>
-                  <p className="text-xs font-extrabold text-ink-muted mt-2 uppercase tracking-wider">Güvenlik Odaklı</p>
-                </div>
-              </div>
+              <section className="space-y-4 rounded-2xl border border-border p-6" aria-labelledby="firma-bilgileri">
+                <h2 id="firma-bilgileri" className="text-xl font-bold text-ink">{settings.name} firma bilgileri</h2>
+                <p className="leading-7 text-ink-muted">
+                  İstanbul ve Kocaeli’de konutlar ve işletmeler için güvenlik kamerası, hırsız alarmı ve yangın ihbar sistemi keşfi, kurulumu ve teknik desteği sunuyoruz.
+                </p>
+                <ul className="flex flex-wrap gap-x-5 gap-y-3 font-semibold text-primary-700">
+                  <li><Link className="underline underline-offset-4" href="/referanslarimiz">Kurumsal referanslar</Link></li>
+                  <li><a className="underline underline-offset-4" href={googleBusinessProfileUrl}>Google Haritalar profili</a></li>
+                  <li><a className="underline underline-offset-4" href={bayifiProfileUrl}>Bayifi firma profili</a></li>
+                  <li><a className="underline underline-offset-4" href={instagramProfileUrl}>Instagram profili</a></li>
+                </ul>
+              </section>
             )}
 
             {/* Policy Pages Details Checkmark List */}
