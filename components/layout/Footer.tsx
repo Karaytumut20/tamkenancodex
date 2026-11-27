@@ -41,6 +41,16 @@ export async function Footer() {
               {settings.description}
             </p>
             <FooterContact settings={settings} />
+            <a
+              id="bayifi-profile-link"
+              href="https://bayifi.com/p/istanbul/primesec-teknoloji"
+              target="_blank"
+              rel="noopener sponsored"
+              title="Primesec Teknoloji — Bayifi firma profili"
+              className="mt-4 inline-flex min-h-11 max-w-full items-center rounded-lg border border-[#0A3A34] bg-white px-3 py-1.5 font-[Arial,sans-serif] text-[13px] font-semibold leading-[1.3] text-[#0A3A34] hover:bg-[#eaf5f2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              Bayifi&apos;de listelenen firma
+            </a>
           </div>
 
           {/* Link columns — 4-up on sm/desktop */}
