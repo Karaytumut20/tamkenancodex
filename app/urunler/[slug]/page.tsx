@@ -27,10 +27,10 @@ import { Container } from "@/components/ui/Container";
 import { type Product } from "@/data/products";
 import { siteConfig } from "@/data/site";
 import { productWhatsappUrl, whatsappUrl as buildWhatsAppUrl } from "@/lib/whatsapp";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, resolveCanonicalUrl } from "@/lib/seo";
 import { getProductBySlug, getProducts, getOksidProductBySlug, getOksidProducts, getSiteSettings, type OksidProduct } from "@/lib/db";
 import { ProductImageGallery } from "@/components/products/ProductImageGallery";
-import { breadcrumbSchema } from "@/data/schemas";
+import { breadcrumbSchema, websiteId } from "@/data/schemas";
 
 const getCategoryVisuals = (category: string) => {
   switch (category) {
@@ -578,6 +578,7 @@ function buildProductCopy(product: Product | any) {
 // Fiyat / döviz bilgisi HİÇBİR YERDE render edilmez.
 // ─────────────────────────────────────────────────────────────────────────────
 async function OksidProductPage({ product, productWhatsApp }: { product: OksidProduct | any; productWhatsApp: string }) {
+  const canonical = resolveCanonicalUrl(`/urunler/${product.slug}`, product.canonicalUrl);
   let manuelUrunler: any[] = [];
   let tumOksidUrunler: any[] = [];
   try {
@@ -611,18 +612,19 @@ async function OksidProductPage({ product, productWhatsApp }: { product: OksidPr
         data={[
           {
             "@context": "https://schema.org",
-            "@type": "Product",
+            "@type": "WebPage",
             name: product.name,
             description: product.description || undefined,
-            image: product.image ? new URL(product.image, siteConfig.siteUrl).toString() : undefined,
-            sku: product.code || undefined,
-            brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
-            url: `${siteConfig.siteUrl}/urunler/${product.slug}`,
+            primaryImageOfPage: product.image
+              ? { "@type": "ImageObject", url: new URL(product.image, siteConfig.siteUrl).toString() }
+              : undefined,
+            url: canonical,
+            isPartOf: { "@id": websiteId },
           },
           breadcrumbSchema([
             { name: "Ana Sayfa", url: "/" },
             { name: "Ürünler", url: "/urunler" },
-            { name: product.name, url: `/urunler/${product.slug}` },
+            { name: product.name, url: canonical },
           ]),
         ]}
       />
