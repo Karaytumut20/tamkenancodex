@@ -70,6 +70,16 @@ const nextConfig = {
         destination: '/personel-takip-pdks',
         permanent: true,
       },
+      {
+        source: '/urunler/mk3mk4dah0107-dahua-ipc-hdw1439v-sa-il-4mp-2-8-mm-dual-light-ip',
+        destination: '/urunler/mk3mk4dah0107-dahua-ipc-hdw1439v-sa-il-0280b-4mp-2-8-mm-akilli-isik-sesli-ip-dome-kamera',
+        permanent: true,
+      },
+      {
+        source: '/urunler/mk3mk461dah0024-dahua-nvr4216-16p-4ks3-16-kanal-poe-network-kayit-ci-hazi',
+        destination: '/urunler/mk3mk461dah0024-dahua-nvr4216-16p-4ks3-16-kanal-poeli-network-kayit-ci-hazi',
+        permanent: true,
+      },
     ];
   },
 };

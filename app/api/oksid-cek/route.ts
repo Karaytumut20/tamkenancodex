@@ -150,7 +150,7 @@ export async function GET() {
     const hatalar: string[] = [];
 
     // Batch upsert için liste
-    const upsertBatch: Record<string, unknown>[] = [];
+    const upsertBatch: (Record<string, unknown> & { stok_kodu: string; slug: string })[] = [];
     const materialBatch: Record<string, unknown>[] = [];
 
     for (const stok of stokListesi) {
@@ -215,9 +215,20 @@ export async function GET() {
     const BATCH_SIZE = 200;
     for (let i = 0; i < upsertBatch.length; i += BATCH_SIZE) {
       const batch = upsertBatch.slice(i, i + BATCH_SIZE);
+      // A supplier title change must not change an existing product URL.
+      const { data: existing, error: lookupError } = await supabase
+        .from("oksid_urunler")
+        .select("stok_kodu, slug")
+        .in("stok_kodu", batch.map((item) => item.stok_kodu));
+      if (lookupError) {
+        console.error("[oksid-cek] Ürün adresleri okunamadı:", lookupError);
+        hatalar.push(`Ürün adresleri okunamadı: ${lookupError.message}`);
+        continue;
+      }
+      const existingSlugs = new Map(existing.map(({ stok_kodu, slug }) => [stok_kodu, slug]));
       const { error } = await supabase
         .from("oksid_urunler")
-        .upsert(batch as any, { onConflict: "stok_kodu" });
+        .upsert(batch.map((item) => ({ ...item, slug: existingSlugs.get(item.stok_kodu) || item.slug })), { onConflict: "stok_kodu" });
       if (error) {
         console.error("[oksid-cek] Batch upsert hatası:", error);
         hatalar.push(error.message);
