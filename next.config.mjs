@@ -65,6 +65,11 @@ const nextConfig = {
         destination: '/iletisim',
         permanent: true,
       },
+      {
+        source: '/hizmetler/pdks',
+        destination: '/personel-takip-pdks',
+        permanent: true,
+      },
     ];
   },
 };

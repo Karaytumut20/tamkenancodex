@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import {
   Calendar,
   Clock,
@@ -15,9 +15,10 @@ import { PageHero } from "@/components/templates/PageHero";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { siteConfig } from "@/data/site";
-import { buildMetadata } from "@/lib/seo";
+import { buildMetadata, resolveCanonicalUrl } from "@/lib/seo";
 import { getBlogPostBySlug, getProducts } from "@/lib/db";
-import { breadcrumbSchema, faqSchema } from "@/data/schemas";
+import { breadcrumbSchema, faqSchema, organizationId } from "@/data/schemas";
+import { serviceGuidance } from "@/data/service-guidance";
 
 export const dynamic = "force-dynamic";
 
@@ -30,10 +31,18 @@ export async function generateMetadata({
   const post = await getBlogPostBySlug(slug);
   if (!post) return {};
   return buildMetadata({
-    title: `${post.title} | PrimeSec Teknoloji`,
+    title: post.metaTitle || `${post.title} | PrimeSec Teknoloji`,
     description: post.description,
     path: `/blog/${post.slug}`,
     image: post.image,
+    robotsIndex: post.robotsIndex,
+    robotsFollow: post.robotsFollow,
+    canonicalUrl: post.canonicalUrl,
+    ogTitle: post.ogTitle,
+    ogDescription: post.ogDescription,
+    twitterTitle: post.twitterTitle,
+    twitterDescription: post.twitterDescription,
+    twitterImage: post.twitterImage,
   });
 }
 
@@ -45,6 +54,11 @@ export default async function BlogDetailPage({
   const { slug } = await params;
   const post = await getBlogPostBySlug(slug);
   if (!post) notFound();
+  if (post.redirectTo) permanentRedirect(post.redirectTo);
+
+  const path = `/blog/${post.slug}`;
+  const canonical = resolveCanonicalUrl(path, post.canonicalUrl);
+  const relatedService = Object.entries(serviceGuidance).find(([, guide]) => guide.link.href === path)?.[0];
 
   const allProducts = await getProducts();
   const dbProducts = allProducts.slice(0, 3);
@@ -56,19 +70,24 @@ export default async function BlogDetailPage({
           {
             "@context": "https://schema.org",
             "@type": "BlogPosting",
+            "@id": `${canonical}#article`,
+            url: canonical,
+            mainEntityOfPage: canonical,
             headline: post.title,
             description: post.description,
             datePublished: post.date,
             dateModified: post.updatedAt,
             image: new URL(post.image, siteConfig.siteUrl).toString(),
-            author: { "@type": "Organization", name: siteConfig.name },
+            inLanguage: "tr-TR",
+            author: { "@id": organizationId },
+            publisher: { "@id": organizationId },
           },
           breadcrumbSchema([
             { name: "Ana Sayfa", url: "/" },
             { name: "Blog", url: "/blog" },
-            { name: post.title, url: `/blog/${post.slug}` },
+            { name: post.title, url: canonical },
           ]),
-          faqSchema(post.faqs),
+          ...(post.faqs.length > 0 ? [faqSchema(post.faqs)] : []),
         ]}
       />
 
@@ -162,6 +181,9 @@ export default async function BlogDetailPage({
               {post.body.map((paragraph: string, index: number) => (
                 <p key={index}>{paragraph}</p>
               ))}
+              {relatedService && (
+                <p><Link href={`/${relatedService}`} className="font-semibold underline underline-offset-4">İlgili kurulum hizmetini inceleyin</Link></p>
+              )}
 
               <h2 id="kurulum" className="scroll-mt-28">
                 Kurulum ve destek neden önemlidir?

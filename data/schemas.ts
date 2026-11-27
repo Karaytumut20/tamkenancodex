@@ -1,4 +1,7 @@
-import { siteConfig } from "@/data/site";
+import { bayifiProfileUrl, siteConfig } from "@/data/site";
+
+export const organizationId = siteConfig.siteUrl + "/#organization";
+export const websiteId = siteConfig.siteUrl + "/#website";
 
 export function breadcrumbSchema(items: { name: string; url: string }[]) {
   return {
@@ -27,40 +30,18 @@ export function faqSchema(faqs: { question: string; answer: string }[]) {
   };
 }
 
-export function localBusinessSchema() {
+export function organizationSchema(settings: typeof siteConfig) {
   return {
     "@context": "https://schema.org",
-    "@type": "LocalBusiness",
-    name: siteConfig.name,
-    image: `${siteConfig.siteUrl}/images/primesec-hero-human.png`,
-    "@id": `${siteConfig.siteUrl}/#localbusiness`,
-    url: siteConfig.siteUrl,
-    telephone: siteConfig.phone,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: siteConfig.address,
-      addressLocality: siteConfig.city,
-      addressCountry: "TR",
-    },
-    geo: {
-      "@type": "GeoCoordinates",
-      latitude: "40.7654",
-      longitude: "29.9408",
-    },
-    openingHoursSpecification: {
-      "@type": "OpeningHoursSpecification",
-      dayOfWeek: [
-        "Monday",
-        "Tuesday",
-        "Wednesday",
-        "Thursday",
-        "Friday",
-        "Saturday",
-        "Sunday",
-      ],
-      opens: "00:00",
-      closes: "23:59",
-    },
-    sameAs: siteConfig.social,
+    "@type": "Organization",
+    "@id": organizationId,
+    name: settings.name,
+    legalName: settings.legalName,
+    url: siteConfig.siteUrl + "/",
+    logo: siteConfig.siteUrl + "/images/android-chrome-512x512.png",
+    email: settings.email,
+    telephone: settings.phone,
+    address: settings.address,
+    sameAs: [...settings.social, bayifiProfileUrl],
   };
 }

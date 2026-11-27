@@ -1,7 +1,9 @@
 {
   "name": "PrimeSec Teknoloji",
   "short_name": "PrimeSec",
-  "description": "CCTV Kamera, Alarm ve Güvenlik Sistemleri",
+  "description": "İstanbul ve Kocaeli’de CCTV kamera, alarm ve güvenlik sistemi kurulumu. Hizmetleri inceleyin ve keşif isteyin.",
+  "id": "/",
+  "lang": "tr-TR",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

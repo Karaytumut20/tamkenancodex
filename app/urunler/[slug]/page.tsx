@@ -73,10 +73,7 @@ export async function generateStaticParams() {
       getProducts(),
       getOksidProducts(),
     ]);
-    return [
-      ...dbProducts.map((product: any) => ({ slug: product.slug })),
-      ...oksidProducts.map((product) => ({ slug: product.slug })),
-    ];
+    return Array.from(new Set([...dbProducts, ...oksidProducts].map(({ slug }) => slug)), (slug) => ({ slug }));
   } catch (err) {
     console.error("[generateStaticParams/urunler] error:", err);
     return [];
@@ -90,8 +87,7 @@ export async function generateMetadata({
 }) {
   try {
     const { slug } = await params;
-
-    const product = await getProductBySlug(slug);
+    const product = (await getOksidProductBySlug(slug)) ?? (await getProductBySlug(slug));
     if (product) {
       return buildMetadata({
         title: product.metaTitle || `${product.name} | PrimeSec Teknoloji`,
@@ -109,15 +105,6 @@ export async function generateMetadata({
       });
     }
 
-    const oksidProduct = await getOksidProductBySlug(slug);
-    if (oksidProduct) {
-      return buildMetadata({
-        title: oksidProduct.metaTitle || `${oksidProduct.name} | PrimeSec Teknoloji`,
-        description: oksidProduct.metaDescription || oksidProduct.description,
-        path: `/urunler/${oksidProduct.slug}`,
-        image: oksidProduct.image,
-      });
-    }
   } catch (err) {
     console.error("[generateMetadata/urunler] error:", err);
   }
@@ -622,10 +609,19 @@ async function OksidProductPage({ product, productWhatsApp }: { product: OksidPr
     <div className="overflow-x-hidden">
       <JsonLd
         data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "Product",
+            name: product.name,
+            description: product.description || undefined,
+            image: product.image ? new URL(product.image, siteConfig.siteUrl).toString() : undefined,
+            sku: product.code || undefined,
+            brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
+            url: `${siteConfig.siteUrl}/urunler/${product.slug}`,
+          },
           breadcrumbSchema([
             { name: "Ana Sayfa", url: "/" },
             { name: "Ürünler", url: "/urunler" },
-            { name: product.category, url: "/urunler" },
             { name: product.name, url: `/urunler/${product.slug}` },
           ]),
         ]}

@@ -10,7 +10,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { GoogleTag } from "@/components/seo/GoogleTag";
 import { siteConfig } from "@/data/site";
 import { getMenuItems, getSiteSettings, getMegaMenuData, type SiteSettings } from "@/lib/db";
-import { localBusinessSchema } from "@/data/schemas";
+import { organizationId, organizationSchema, websiteId } from "@/data/schemas";
 import { Inter, Monoton } from "next/font/google";
 import { unstable_cache } from "next/cache";
 
@@ -64,7 +64,7 @@ export async function generateMetadata(): Promise<Metadata> {
     console.error("[Layout] generateMetadata failed, using siteConfig fallback:", err);
   }
   return {
-    metadataBase: new URL(settings.siteUrl || siteConfig.siteUrl),
+    metadataBase: new URL(siteConfig.siteUrl),
     title: {
       default: "PrimeSec Teknoloji | Güvenlik Sistemleri",
       template: "%s",
@@ -136,23 +136,16 @@ export default async function RootLayout({
         <PwaRegister />
         <JsonLd
           data={[
-            {
-              "@context": "https://schema.org",
-              "@type": "Organization",
-              name: settings.name,
-              legalName: settings.legalName,
-              url: settings.siteUrl,
-              email: settings.email,
-              telephone: settings.phone,
-              address: settings.address,
-            },
+            organizationSchema(settings),
             {
               "@context": "https://schema.org",
               "@type": "WebSite",
+              "@id": websiteId,
               name: settings.name,
-              url: settings.siteUrl,
+              url: siteConfig.siteUrl + "/",
+              inLanguage: "tr-TR",
+              publisher: { "@id": organizationId },
             },
-            localBusinessSchema(),
           ]}
         />
         <Header navigation={headerNavigation} megaMenusData={megaMenusData} />

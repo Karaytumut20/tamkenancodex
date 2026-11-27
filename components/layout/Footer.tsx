@@ -4,6 +4,7 @@ import { Container } from "@/components/ui/Container";
 import { Logo } from "@/components/layout/Logo";
 import { brands } from "@/data/products";
 import { locations } from "@/data/locations";
+import { bayifiProfileUrl } from "@/data/site";
 import { getServices, getSiteSettings, type SiteSettings } from "@/lib/db";
 
 export async function Footer() {
@@ -43,7 +44,7 @@ export async function Footer() {
             <FooterContact settings={settings} />
             <a
               id="bayifi-profile-link"
-              href="https://bayifi.com/p/istanbul/primesec-teknoloji"
+              href={bayifiProfileUrl}
               target="_blank"
               rel="noopener sponsored"
               title="Primesec Teknoloji — Bayifi firma profili"

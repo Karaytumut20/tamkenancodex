@@ -7,5 +7,6 @@ export async function GET(request: NextRequest) {
   const settings = await getSiteSettings();
   const response = NextResponse.redirect(directWhatsappUrl(message, settings.whatsapp), 307);
   response.headers.set("Cache-Control", "private, no-store, max-age=0");
+  response.headers.set("X-Robots-Tag", "noindex");
   return response;
 }

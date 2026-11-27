@@ -96,28 +96,13 @@ export default async function CatchAllPage({ params }: { params: Promise<{ slug:
       ? allProducts.filter((p) => relatedProductIds.includes(p.id))
       : [];
 
-    if (featuredProducts.length === 0 && oksidProducts.length > 0) {
-      const categoryKeyword = page.category === "Kamera Sistemleri" ? "kamera" : (page.category === "Alarm Sistemleri" ? "alarm" : "");
-      let candidates = oksidProducts;
-      if (categoryKeyword) {
-        candidates = oksidProducts.filter((p: any) => 
-          (p.name || p.urun_adi || "").toLowerCase().includes(categoryKeyword) ||
-          (p.kategori_ana || p.category || "").toLowerCase().includes(categoryKeyword)
-        );
-      }
-      if (candidates.length === 0) {
-        candidates = oksidProducts;
-      }
-      featuredProducts = candidates.slice(0, 4).map((p: any) => ({
-        id: p.id,
-        slug: p.slug,
-        name: p.name || p.urun_adi || "",
-        category: p.kategori_ana || p.category || "",
-        brand: p.marka || p.brand || "",
-        image: p.image || (p.resimler && p.resimler[0]) || "/images/alarm-sistemi.svg",
-        tags: Array.isArray(p.tags) ? p.tags : [],
-        description: p.description || "",
-      }));
+    if (featuredProducts.length === 0) {
+      const category = page.category.toLocaleLowerCase("tr-TR");
+      const categoryKeyword = category === "kamera sistemleri" ? "kamera" : category === "alarm sistemleri" ? "alarm" : null;
+      featuredProducts = allProducts.filter((product) => {
+        const productCategory = product.category.toLocaleLowerCase("tr-TR");
+        return productCategory === category || (categoryKeyword && productCategory.includes(categoryKeyword));
+      }).slice(0, 4);
     }
 
     return <ServiceTemplate page={page} kind={page.type} featuredProducts={featuredProducts} />;

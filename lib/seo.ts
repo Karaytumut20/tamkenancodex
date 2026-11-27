@@ -33,19 +33,41 @@ export function resolveCanonicalUrl(path: string, canonicalUrl?: string) {
     if (canonicalHost === siteHost) {
       canonical.protocol = site.protocol;
       canonical.host = site.host;
+      canonical.pathname = canonical.pathname.replace(/\/+$/, "") || "/";
     }
 
+    canonical.hash = "";
     return canonical.toString();
   } catch {
     return fallback.toString();
   }
 }
 
+type SearchEntry = {
+  sitemapInclude?: boolean;
+  robotsIndex?: string;
+  redirectTo?: string;
+  canonicalUrl?: string;
+};
+
+const redirectedPaths = new Set(["/kurumsal", "/hizmetler/pdks"]);
+
+export function isIndexableEntry(entry: SearchEntry, path: string) {
+  if (entry.sitemapInclude === false || entry.robotsIndex === "noindex" || entry.redirectTo || redirectedPaths.has(path)) {
+    return false;
+  }
+
+  const canonical = new URL(resolveCanonicalUrl(path, entry.canonicalUrl));
+  const expected = new URL(path, siteConfig.siteUrl);
+  return canonical.origin === expected.origin && !canonical.search &&
+    canonical.pathname.replace(/\/+$/, "") === expected.pathname.replace(/\/+$/, "");
+}
+
 export function buildMetadata({
   title,
   description,
   path = "/",
-  image = "/images/primesec-hero-guvenlik-sistemleri.svg",
+  image = "/images/primesec-hero-cctv-v2.webp",
   robotsIndex = "index",
   robotsFollow = "follow",
   canonicalUrl,
@@ -69,6 +91,7 @@ export function buildMetadata({
     robots: {
       index: robotsIndex === "index",
       follow: robotsFollow === "follow",
+      "max-image-preview": "large",
     },
     openGraph: {
       title: ogTitle || title,

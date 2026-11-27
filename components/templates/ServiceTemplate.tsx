@@ -23,8 +23,10 @@ import { ProductCard } from "@/components/products/ProductCard";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { siteConfig } from "@/data/site";
+import { breadcrumbSchema, faqSchema, organizationId } from "@/data/schemas";
+import { serviceGuidance } from "@/data/service-guidance";
 import { getServiceProducts, type ServicePage } from "@/data/services";
-import { blogPosts } from "@/data/blog";
+import { resolveCanonicalUrl } from "@/lib/seo";
 import { whatsappUrl } from "@/lib/whatsapp";
 
 // Helper function to map a service category to a decorative accent color/icon
@@ -52,13 +54,16 @@ export function ServiceTemplate({
     introTitle?: string;
     introContent?: string;
     relatedProductIds?: string[];
+    canonicalUrl?: string;
     deepDive?: { title: string; text: string }[];
   };
   kind?: "service" | "location" | "corporate";
   featuredProducts?: any[];
 }) {
-  const products = getServiceProducts(page.category);
+  const products = featuredProducts.length > 0 ? featuredProducts : getServiceProducts(page.category);
   const href = `/${page.slug}`;
+  const canonical = resolveCanonicalUrl(href, page.canonicalUrl);
+  const guidance = serviceGuidance[page.slug];
   const visuals = getServiceVisuals(page.category);
   const IconComponent = visuals.icon;
   const serviceWhatsappHref = whatsappUrl(`Merhaba, PrimeSec Teknoloji web sitenizde yer alan hizmet hakkında bilgi almak istiyorum.
@@ -71,22 +76,16 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`);
   const schema = [
     {
       "@context": "https://schema.org",
-      "@type": kind === "location" ? "LocalBusiness" : "Service",
+      "@type": "Service",
+      "@id": `${canonical}#service`,
       name: page.title,
       description: page.description,
-      provider: { "@type": "Organization", name: siteConfig.name, url: siteConfig.siteUrl },
-      areaServed: kind === "location" ? page.title.split(" ")[0] : "Türkiye",
-      url: `${siteConfig.siteUrl}${href}`,
+      provider: { "@id": organizationId },
+      areaServed: kind === "location" ? page.title.split(" ")[0] : undefined,
+      url: canonical,
     },
-    {
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      mainEntity: page.faqs.map((faq) => ({
-        "@type": "Question",
-        name: faq.question,
-        acceptedAnswer: { "@type": "Answer", text: faq.answer },
-      })),
-    },
+    breadcrumbSchema([{ name: "Ana Sayfa", url: "/" }, { name: page.title, url: canonical }]),
+    ...(page.faqs.length > 0 ? [faqSchema(page.faqs)] : []),
   ];
 
   const copy = buildServiceCopy(page, kind);
@@ -129,6 +128,15 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`);
                 </p>
               ))}
             </div>
+            {guidance && (
+              <div className="space-y-3 border-t border-border pt-6">
+                <h3 className="text-xl font-bold text-ink">{guidance.title}</h3>
+                <p className="text-base leading-7 text-ink-muted">{guidance.text}</p>
+                <Link href={guidance.link.href} className="inline-block font-semibold text-primary-700 underline underline-offset-4">
+                  {guidance.link.label}
+                </Link>
+              </div>
+            )}
           </article>
 
           {/* Right: Premium Glassmorphic Graphic Panel */}
@@ -314,7 +322,9 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`);
           <div className="mb-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div>
               <span className="text-xs font-extrabold uppercase tracking-widest text-primary-600">ÜRÜN KATALOĞU</span>
-              <h2 className="mt-2 text-3xl md:text-4xl font-extrabold text-ink">Bu Hizmet İçin Öne Çıkan Ürünlerimiz</h2>
+              <h2 className="mt-2 text-3xl md:text-4xl font-extrabold text-ink">
+                {products.length > 0 ? "Bu Hizmet İçin Öne Çıkan Ürünlerimiz" : "Güvenlik Sistemi Ürünleri"}
+              </h2>
             </div>
             <Link
               href="/urunler"
@@ -325,12 +335,7 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`);
           </div>
           
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {(featuredProducts && featuredProducts.length > 0
-              ? featuredProducts
-              : products.length > 0
-                ? products
-                : getServiceProducts("Alarm Sistemleri")
-            ).map((product) => (
+            {products.map((product) => (
               <ProductCard key={product.slug} product={product} />
             ))}
           </div>

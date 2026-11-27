@@ -8,8 +8,8 @@ export function Hero({ content: _content }: { content?: unknown }) {
       {/* Background Image & Overlay */}
       <div className="absolute inset-0 z-0">
         <Image
-          src="/images/primesec-hero-cctv-v3.png"
-          alt="PrimeSec Güvenlik Sistemleri Arka Plan"
+          src="/images/primesec-hero-cctv-v2.webp"
+          alt=""
           fill
           className="object-cover object-right lg:object-center"
           priority
@@ -35,15 +35,15 @@ export function Hero({ content: _content }: { content?: unknown }) {
 
           {/* Heading */}
           <h1 className="max-w-[650px] text-[clamp(30px,7vw,64px)] font-extrabold leading-[1.05] tracking-tight text-white">
-            Güvenlik Vizyonunuzu{" "}
-            <span className="gradient-text">Yeniden Tasarlayın</span>
+            İstanbul’da Kamera ve{" "}
+            <span className="gradient-text">Alarm Sistemleri</span>
           </h1>
 
           {/* Description */}
           <p className="mt-4 max-w-[560px] text-[15px] font-medium leading-7 text-[#B8C7DD] sm:text-[16px] md:text-[18px] lg:mt-6">
-            PrimeSec, eviniz ve işletmeniz için yapay zeka entegrasyonlu CCTV
-            kamera, hırsız alarm ve akıllı otomasyon sistemlerini tek noktadan
-            yönetmenizi sağlar.
+            PrimeSec Teknoloji, İstanbul ve Kocaeli’de evler ve işletmeler için
+            CCTV kamera, hırsız alarmı ve akıllı ev sistemleri kurar. Keşif,
+            projelendirme, montaj ve kurulum sonrası destek sağlar.
           </p>
 
           {/* Buttons */}

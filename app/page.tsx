@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BrandChips } from "@/components/home/BrandChips";
 import { Hero } from "@/components/home/Hero";
 import { ProductCarousel } from "@/components/home/ProductCarousel";
@@ -8,6 +9,8 @@ import { WhyPrimeSec } from "@/components/home/WhyPrimeSec";
 import { FaqBlog } from "@/components/home/FaqBlog";
 import { HomePopup } from "@/components/home/HomePopup";
 import { JsonLd } from "@/components/seo/JsonLd";
+import { Container } from "@/components/ui/Container";
+import { organizationId, websiteId } from "@/data/schemas";
 import { buildMetadata } from "@/lib/seo";
 import { siteConfig } from "@/data/site";
 import { getBlogPosts, getProducts, getOksidProducts, getSiteContentBlock, getHomepageFeaturedProducts, getHomepageServicesData, getHomepageFaqs, getSiteSettings } from "@/lib/db";
@@ -15,9 +18,18 @@ import { getBlogPosts, getProducts, getOksidProducts, getSiteContentBlock, getHo
 export const revalidate = 3600;
 
 export const metadata = buildMetadata({
-  title: "CCTV Kamera, Alarm ve Güvenlik Sistemleri | PrimeSec Teknoloji",
-  description: "PrimeSec Teknoloji ile alarm, kamera, akıllı ev, yangın ihbar, PDKS ve network güvenlik sistemleri için keşif ve teklif alın.",
+  title: "İstanbul Kamera ve Alarm Sistemleri | PrimeSec Teknoloji",
+  description: "İstanbul ve Kocaeli’de ev ve iş yerleri için CCTV kamera, hırsız alarmı ve yangın ihbar sistemi kurulumu. PrimeSec Teknoloji’den keşif ve teklif alın.",
 });
+
+const installationLinks = [
+  { label: "İstanbul güvenlik kamerası kurulumu", href: "/istanbul-kamera-sistemleri" },
+  { label: "Kocaeli güvenlik sistemleri", href: "/kocaeli-guvenlik-sistemleri" },
+  { label: "Ev alarm sistemleri", href: "/alarm-sistemleri/ev-alarm-sistemleri" },
+  { label: "İş yeri alarm sistemleri", href: "/alarm-sistemleri/is-yeri-alarm-sistemleri" },
+  { label: "Akıllı ev sistemleri", href: "/akilli-ev-sistemleri" },
+  { label: "GPS araç ve filo takip sistemleri", href: "/arac-takip-sistemleri" },
+];
 
 export default async function HomePage() {
   const [dbPosts, localProducts, oksidProducts, heroContent, featuredRefs, servicesData, faqs, settings] = await Promise.all([
@@ -61,12 +73,26 @@ export default async function HomePage() {
           "@context": "https://schema.org",
           "@type": "WebPage",
           name: "PrimeSec Teknoloji Ana Sayfa",
-          description: siteConfig.description,
-          url: siteConfig.siteUrl,
+          description: settings.description,
+          url: `${siteConfig.siteUrl}/`,
+          about: { "@id": organizationId },
+          isPartOf: { "@id": websiteId },
         }}
       />
       <Hero content={heroContent} />
       <ServiceGrid dynamicData={servicesData} />
+      <section className="border-b border-border bg-white py-10 md:py-14" aria-labelledby="kurulum-hizmetleri">
+        <Container>
+          <h2 id="kurulum-hizmetleri" className="text-2xl font-extrabold text-ink">Kurulum hizmetleri ve hizmet bölgeleri</h2>
+          <ul className="mt-5 grid gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-3">
+            {installationLinks.map(({ label, href }) => (
+              <li key={href}>
+                <Link href={href} className="font-semibold text-primary-700 underline underline-offset-4 hover:text-primary-900">{label}</Link>
+              </li>
+            ))}
+          </ul>
+        </Container>
+      </section>
       <PlanBanner />
       <ProductCarousel initialProducts={featuredProducts.length > 0 ? featuredProducts : undefined} />
       <SystemBuilderCTA />
