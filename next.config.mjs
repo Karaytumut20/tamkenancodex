@@ -1,3 +1,7 @@
+import { readFileSync } from "node:fs";
+
+const legacyRedirects = JSON.parse(readFileSync(new URL("./data/legacy-redirects.json", import.meta.url), "utf8"));
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   distDir: process.env.NEXT_DIST_DIR || ".next",
@@ -54,30 +58,10 @@ const nextConfig = {
         destination: 'https://www.primesecteknoloji.com/:path*',
         permanent: true,
       },
-      // Kurumsal sayfası yönlendirmeleri
-      {
-        source: '/kurumsal',
-        destination: '/iletisim',
-        permanent: true,
-      },
+      ...Object.entries(legacyRedirects).map(([source, destination]) => ({ source, destination, permanent: true })),
       {
         source: '/kurumsal/:path*',
         destination: '/iletisim',
-        permanent: true,
-      },
-      {
-        source: '/hizmetler/pdks',
-        destination: '/personel-takip-pdks',
-        permanent: true,
-      },
-      {
-        source: '/urunler/mk3mk4dah0107-dahua-ipc-hdw1439v-sa-il-4mp-2-8-mm-dual-light-ip',
-        destination: '/urunler/mk3mk4dah0107-dahua-ipc-hdw1439v-sa-il-0280b-4mp-2-8-mm-akilli-isik-sesli-ip-dome-kamera',
-        permanent: true,
-      },
-      {
-        source: '/urunler/mk3mk461dah0024-dahua-nvr4216-16p-4ks3-16-kanal-poe-network-kayit-ci-hazi',
-        destination: '/urunler/mk3mk461dah0024-dahua-nvr4216-16p-4ks3-16-kanal-poeli-network-kayit-ci-hazi',
         permanent: true,
       },
     ];

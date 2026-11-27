@@ -29,6 +29,8 @@ const installationLinks = [
   { label: "İş yeri alarm sistemleri", href: "/alarm-sistemleri/is-yeri-alarm-sistemleri" },
   { label: "Akıllı ev sistemleri", href: "/akilli-ev-sistemleri" },
   { label: "GPS araç ve filo takip sistemleri", href: "/arac-takip-sistemleri" },
+  { label: "Yangın ihbar sistemi kurulumu", href: "/yangin-ihbar-sistemleri" },
+  { label: "IP kamera kurulumu", href: "/kamera-sistemleri/ip-kamera" },
 ];
 
 export default async function HomePage() {

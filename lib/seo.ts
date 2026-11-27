@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/data/site";
+import legacyRedirects from "@/data/legacy-redirects.json";
 
 type SeoInput = {
   title: string;
@@ -50,7 +51,11 @@ type SearchEntry = {
   canonicalUrl?: string;
 };
 
-const redirectedPaths = new Set(["/kurumsal", "/hizmetler/pdks"]);
+const redirectedPaths = new Map(Object.entries(legacyRedirects));
+
+export function resolveLegacyPath(path: string) {
+  return redirectedPaths.get(path.replace(/\/+$/, "")) ?? path;
+}
 
 export function isIndexableEntry(entry: SearchEntry, path: string) {
   if (entry.sitemapInclude === false || entry.robotsIndex === "noindex" || entry.redirectTo || redirectedPaths.has(path)) {

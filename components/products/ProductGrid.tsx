@@ -2,7 +2,7 @@
 
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState, useEffect } from "react";
+import { Suspense, useMemo, useState, useEffect } from "react";
 import { ProductCard } from "@/components/products/ProductCard";
 import { brands as staticBrands, productCategories as staticCategories, products as staticProducts, type Product } from "@/data/products";
 
@@ -25,14 +25,25 @@ interface ProductGridProps {
   initialSubCategories?: string[];
 }
 
+function ProductQueryFilters({ setBrand, setCategory }: { setBrand: (value: string) => void; setCategory: (value: string) => void }) {
+  const searchParams = useSearchParams();
+
+  useEffect(() => {
+    const urlBrand = searchParams.get("marka") || searchParams.get("brand");
+    const urlCategory = searchParams.get("kategori") || searchParams.get("category");
+    if (urlBrand) setBrand(urlBrand);
+    if (urlCategory) setCategory(urlCategory);
+  }, [searchParams, setBrand, setCategory]);
+
+  return null;
+}
+
 export function ProductGrid({
   initialProducts,
   initialBrands,
   initialCategories,
   initialSubCategories,
 }: ProductGridProps) {
-  const searchParams = useSearchParams();
-
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
   const [brand, setBrand] = useState(ALL);
@@ -40,17 +51,6 @@ export function ProductGrid({
   const [tag, setTag] = useState(ALL);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [pagination, setPagination] = useState({ signature: "", limit: PAGE_SIZE });
-
-  useEffect(() => {
-    const urlBrand = searchParams.get("marka") || searchParams.get("brand");
-    if (urlBrand) {
-      setBrand(urlBrand);
-    }
-    const urlCategory = searchParams.get("kategori") || searchParams.get("category");
-    if (urlCategory) {
-      setCategory(urlCategory);
-    }
-  }, [searchParams]);
 
   const productsList = initialProducts || staticProducts;
   const categoriesList = initialCategories || staticCategories;
@@ -148,6 +148,9 @@ export function ProductGrid({
 
   return (
     <div className="grid grid-cols-1 gap-8 xl:grid-cols-[320px_1fr]">
+      <Suspense fallback={null}>
+        <ProductQueryFilters setBrand={setBrand} setCategory={setCategory} />
+      </Suspense>
       <aside className="hidden h-fit rounded-2xl border border-border bg-white p-5 xl:sticky xl:top-28 xl:block w-full min-w-0">
         <FilterPanel {...filterPanelProps} searchId="product-search-desktop" />
       </aside>

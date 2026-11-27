@@ -1,3 +1,5 @@
+import { blogGuides } from "@/data/blog-guides";
+
 export type BlogPost = {
   slug: string;
   title: string;
@@ -9,6 +11,7 @@ export type BlogPost = {
   image: string;
   body: string[];
   faqs: { question: string; answer: string }[];
+  robotsIndex?: "noindex";
 };
 
 const titles = [
@@ -29,24 +32,28 @@ const titles = [
   ["karbonmonoksit-gaz-dedektoru-neden-kullanilmali", "Karbonmonoksit Gaz Dedektörü Neden Kullanılmalı?", "Yangın Güvenliği"],
 ];
 
-export const blogPosts: BlogPost[] = titles.map(([slug, title, category], index) => ({
-  slug,
-  title,
-  category,
-  description: `${title.replace("?", "")} konusunda doğru ürün seçimi, kurulum planı ve PrimeSec Teknoloji yaklaşımını sade şekilde inceleyin.`,
-  date: `2026-05-${String(10 + (index % 15)).padStart(2, "0")}`,
-  updatedAt: "2026-05-28",
-  readTime: `${5 + (index % 4)} dk`,
-  image: category.includes("Kamera") ? "/images/kamera-sistemi.svg" : category.includes("Akıllı") ? "/images/akilli-ev.svg" : "/images/blog-security.svg",
-  body: [
-    "Güvenlik sistemi seçimi yalnızca cihaz sayısından ibaret değildir. Alanın giriş noktaları, kullanım alışkanlıkları, internet altyapısı ve takip beklentisi birlikte değerlendirilmelidir.",
-    "Doğru projede alarm, kamera, yangın ihbar, kapı geçiş ve network altyapısı birbirini tamamlar. PrimeSec Teknoloji, keşiften kuruluma kadar bu parçaları tek plan içinde ele alır.",
-    "Satın alma aşamasında marka, garanti, teknik servis ve mobil kullanım deneyimi mutlaka incelenmelidir. Ucuz ama desteksiz bir sistem uzun vadede daha yüksek maliyet oluşturabilir.",
-  ],
-  faqs: [
-    { question: "Bu konuda keşif gerekli mi?", answer: "Evet, doğru güvenlik planı için alanın fiziksel yapısını ve kullanım senaryosunu görmek önemlidir." },
-    { question: "PrimeSec hangi markalarla çalışır?", answer: "Hikvision, Dahua, Ajax, Paradox, DSC, Teknim, UNV, Reolink ve benzeri güvenilir markalarla çözüm sunar." },
-  ],
-}));
+export const blogPosts: BlogPost[] = titles.map(([slug, title, category], index) => {
+  const guide = blogGuides[slug];
+  return {
+    slug,
+    title,
+    category,
+    description: guide?.description ?? `${title.replace("?", "")} konusunda doğru ürün seçimi, kurulum planı ve PrimeSec Teknoloji yaklaşımını sade şekilde inceleyin.`,
+    date: `2026-05-${String(10 + (index % 15)).padStart(2, "0")}`,
+    updatedAt: guide ? "2026-11-28" : "2026-05-28",
+    readTime: guide ? "2 dk" : `${5 + (index % 4)} dk`,
+    image: category.includes("Kamera") ? "/images/kamera-sistemi.svg" : category.includes("Akıllı") ? "/images/akilli-ev.svg" : "/images/blog-security.svg",
+    body: guide?.body ?? [
+      "Güvenlik sistemi seçimi yalnızca cihaz sayısından ibaret değildir. Alanın giriş noktaları, kullanım alışkanlıkları, internet altyapısı ve takip beklentisi birlikte değerlendirilmelidir.",
+      "Doğru projede alarm, kamera, yangın ihbar, kapı geçiş ve network altyapısı birbirini tamamlar. PrimeSec Teknoloji, keşiften kuruluma kadar bu parçaları tek plan içinde ele alır.",
+      "Satın alma aşamasında marka, garanti, teknik servis ve mobil kullanım deneyimi mutlaka incelenmelidir. Ucuz ama desteksiz bir sistem uzun vadede daha yüksek maliyet oluşturabilir.",
+    ],
+    faqs: guide?.faqs ?? [
+      { question: "Bu konuda keşif gerekli mi?", answer: "Evet, doğru güvenlik planı için alanın fiziksel yapısını ve kullanım senaryosunu görmek önemlidir." },
+      { question: "PrimeSec hangi markalarla çalışır?", answer: "Hikvision, Dahua, Ajax, Paradox, DSC, Teknim, UNV, Reolink ve benzeri güvenilir markalarla çözüm sunar." },
+    ],
+    robotsIndex: guide ? undefined : "noindex",
+  };
+});
 
 export const blogCategories = Array.from(new Set(blogPosts.map((post) => post.category)));

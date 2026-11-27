@@ -1,8 +1,7 @@
 import type { MetadataRoute } from "next";
 import { isIndexableEntry, resolveCanonicalUrl } from "@/lib/seo";
+import { catalogPagePath, catalogPageSize, getIndexableCatalogProducts } from "@/lib/search-catalog";
 import {
-  getProducts,
-  getOksidProducts,
   getServices,
   getBlogPosts,
   getServiceAreas,
@@ -12,9 +11,8 @@ import {
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, oksidProducts, services, posts, locations, corporate] = await Promise.all([
-    getProducts(),
-    getOksidProducts(),
+  const [products, services, posts, locations, corporate] = await Promise.all([
+    getIndexableCatalogProducts(),
     getServices(),
     getBlogPosts(),
     getServiceAreas(),
@@ -25,12 +23,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const path of ["/", "/urunler", "/referanslarimiz", "/blog", "/kendi-sistemini-tasarla"]) {
     entries.set(path, { url: resolveCanonicalUrl(path) });
   }
+  for (let page = 1; page <= Math.ceil(products.length / catalogPageSize); page++) {
+    const path = catalogPagePath(page);
+    entries.set(path, { url: resolveCanonicalUrl(path) });
+  }
+  for (const { path } of products) {
+    entries.set(path, { url: resolveCanonicalUrl(path) });
+  }
 
   // Use the same order as each public route when two records share a slug.
   const seen = new Set(entries.keys());
   const groups = [
-    { records: oksidProducts, prefix: "/urunler/" },
-    { records: products, prefix: "/urunler/" },
     { records: posts, prefix: "/blog/" },
     { records: services, prefix: "/" },
     { records: locations, prefix: "/" },

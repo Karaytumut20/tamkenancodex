@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PageHero } from "@/components/templates/PageHero";
 import { ProductGrid } from "@/components/products/ProductGrid";
 import { Container } from "@/components/ui/Container";
@@ -12,8 +13,6 @@ export const metadata = buildMetadata({
     "Alarm, kamera, akıllı ev, yangın, PDKS, kapı geçiş, araç takip ve network ürünlerini filtreleyerek inceleyin. Güvenlik ürünleri ve hard disk çözümleri.",
   path: "/urunler",
 });
-
-import { Suspense } from "react";
 
 function categoryKey(value: string) {
   return value
@@ -93,14 +92,15 @@ export default async function ProductsPage() {
       />
       <section className="bg-surface py-12">
         <Container>
-          <Suspense fallback={<div className="text-center py-12 text-ink-muted">Ürünler Yükleniyor...</div>}>
-            <ProductGrid
-              initialProducts={gridProducts as any}
-              initialCategories={categories}
-              initialBrands={brands}
-              initialSubCategories={categories}
-            />
-          </Suspense>
+          <Link href="/urunler/katalog" className="mb-6 inline-flex rounded-xl border border-border bg-white px-4 py-3 font-semibold text-primary-700 hover:bg-slate-50">
+            Tüm ürünlerin alfabetik listesini aç
+          </Link>
+          <ProductGrid
+            initialProducts={gridProducts as any}
+            initialCategories={categories}
+            initialBrands={brands}
+            initialSubCategories={categories}
+          />
         </Container>
       </section>
     </>

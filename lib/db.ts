@@ -11,6 +11,7 @@ import {
 } from "@/data/corporate";
 import { mainNavigation as staticMainNavigation } from "@/data/navigation";
 import { siteConfig } from "@/data/site";
+import { resolveLegacyPath } from "@/lib/seo";
 
 export type SiteSettings = typeof siteConfig & {
   gaId?: string;
@@ -163,7 +164,7 @@ export const getMenuItems = cache(async function getMenuItems(
       const dynamicLabel = item.mega_menu_key ? sectionTitleMap.get(item.mega_menu_key) : undefined;
       return {
         label: dynamicLabel || item.label,
-        href: item.url,
+        href: typeof item.url === "string" ? resolveLegacyPath(item.url) : item.url,
         menuKey: item.mega_menu_key || undefined,
       };
     });
@@ -718,9 +719,10 @@ export const getServiceBySlug = cache(async function getServiceBySlug(
 export const getBlogPosts = cache(async function getBlogPosts(): Promise<
   any[]
 > {
+  const publishedGuides = staticBlogPosts.filter((post) => post.robotsIndex !== "noindex");
   try {
     const supabase = getSupabase();
-    if (!supabase) return staticBlogPosts;
+    if (!supabase) return publishedGuides;
     const { data: dbPosts, error } = await supabase
       .from("blog_posts")
       .select("*, categories(name)")
@@ -728,10 +730,10 @@ export const getBlogPosts = cache(async function getBlogPosts(): Promise<
       .order("published_at", { ascending: false });
 
     if (error || !dbPosts || dbPosts.length === 0) {
-      return staticBlogPosts;
+      return publishedGuides;
     }
 
-    return (dbPosts as any[]).map((post) => {
+    const publishedPosts = (dbPosts as any[]).map((post) => {
       const categoryName = post.categories?.name || "Satın Alma Rehberleri";
       const dateStr = post.published_at
         ? new Date(post.published_at).toISOString().split("T")[0]
@@ -778,9 +780,12 @@ export const getBlogPosts = cache(async function getBlogPosts(): Promise<
         redirectTo: post.redirect_to,
       };
     });
+    const publishedSlugs = new Set(publishedPosts.map((post) => post.slug));
+    return [...publishedPosts, ...publishedGuides.filter((guide) => !publishedSlugs.has(guide.slug))]
+      .sort((a, b) => b.date.localeCompare(a.date));
   } catch (err) {
     console.error("Error in getBlogPosts:", err);
-    return staticBlogPosts;
+    return publishedGuides;
   }
 });
 
