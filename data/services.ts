@@ -1,4 +1,5 @@
 import { products } from "@/data/products";
+import { businessCameraPath } from "@/data/site";
 
 export type ServicePage = {
   slug: string;
@@ -17,6 +18,7 @@ export type ServicePage = {
   introTitle?: string;
   introContent?: string;
   deepDive?: { title: string; text: string }[];
+  areaServed?: string[];
 };
 
 const baseFaq = (topic: string) => [
@@ -180,6 +182,46 @@ export const services: ServicePage[] = [
         text: "Kayıt cihazına ek olarak önemli görüntüleri buluta yedekleyebilir, fiziksel çalınma veya hasar risklerine karşı koruma sağlarsınız."
       }
     ]
+  },
+  {
+    slug: businessCameraPath.slice(1),
+    title: "İstanbul İş Yeri Güvenlik Kamerası Kurulumu",
+    metaTitle: "İstanbul İş Yeri Kamera Kurulumu | PrimeSec Teknoloji",
+    description: "İstanbul’da mağaza, ofis, depo ve işletmeler için IP ve CCTV güvenlik kamerası keşfi, kablolama, montaj, kayıt ve mobil izleme kurulumu.",
+    heroImage: "/images/primesec-hero-cctv-v2.webp",
+    category: "Kamera Sistemleri",
+    areaServed: ["İstanbul"],
+    keywords: ["İş yeri kamera kurulumu", "İstanbul iş yeri güvenlik kamerası", "Ofis kamera sistemi", "Depo kamera kurulumu"],
+    benefits: [
+      "İşletmenizin giriş, kasa veya yükleme noktalarına göre kamera yerleşimi",
+      "Yeni ve mevcut kablo altyapısına göre IP ya da analog HD seçenekleri",
+      "İstenen kayıt süresine göre kayıt cihazı ve disk planlaması",
+      "Yöneticiler için ayrı erişim yetkileri ve mobil izleme kurulumu",
+    ],
+    useCases: [
+      { title: "Mağaza ve dükkân", description: "Giriş, kasa çevresi ve satış alanlarında hangi görüntülerin gerektiğini ayrı belirleyin. Vitrindeki ters ışığı keşifte kontrol edin." },
+      { title: "Ofis ve iş merkezi", description: "Giriş, resepsiyon ve ortak alanlara öncelik verin. Canlı görüntü ve geçmiş kayda kimlerin erişeceğini önceden belirleyin." },
+      { title: "Depo ve fabrika", description: "Yükleme kapıları ve araç girişlerinde görüş mesafesi, montaj yüksekliği ve gece aydınlatması kamera seçimini etkiler." },
+    ],
+    process: [
+      "İlçe, işletme türü ve mevcut altyapı hakkında ön görüşme",
+      "Kamera noktaları, kablo güzergâhı ve kayıt süresi için yerinde keşif",
+      "Kamera, kayıt cihazı, disk, kablolama ve montajı ayrı gösteren teklif",
+      "Montaj, gündüz ve gece görüntü testi, kayıt ve mobil izleme teslimi",
+    ],
+    faqs: [
+      { question: "İş yeri kamera kurulumu fiyatı nasıl hesaplanır?", answer: "Kamera sayısı ve modeli, kablo uzunluğu, montaj koşulları ve istenen kayıt süresi fiyatı etkiler. Görüş alanı ve mevcut altyapı keşfedildikten sonra cihaz ve işçilik kalemleri netleştirilir." },
+      { question: "Mevcut kamera sistemini tamamen değiştirmek gerekir mi?", answer: "Çalışan kameralar, kablolar ve kayıt cihazı model bazında incelenir. Uyumlu parçalar kullanılabilir. Yeni kameraların bağlanabilmesi için kanal, çözünürlük ve güç kapasitesi kontrol edilir." },
+      { question: "Mesai dışında kameraları telefondan izleyebilir miyim?", answer: "Uygun kayıt cihazı ve internet bağlantısı varsa uzaktan izleme yapılandırılabilir. Devreye alırken yönetici ve izleyici hesapları ayrılır ve mobil erişim test edilir." },
+      { question: "Mevcut hırsız alarmıyla birlikte keşif yapılabilir mi?", answer: "Evet. Kamera konumları ile alarm bölgeleri aynı keşifte ele alınabilir. Olay anında izlenebilecek alanlar, bildirimler ve ayrı kullanıcı yetkileri buna göre planlanır." },
+    ],
+    introTitle: "İş yeriniz için keşiften kuruluma kamera hizmeti",
+    introContent: "PrimeSec Teknoloji, İstanbul’da mağaza, ofis, depo ve fabrikalar için güvenlik kamerası montajı yapar. Keşifte kamera konumlarını, mevcut kabloları, gece görüntüsü ihtiyacını ve kaç günlük kayıt gerektiğini işletme sorumlusuyla birlikte belirleriz. Eski sisteminiz varsa yenileme teklifinde kullanılabilecek ekipman ayrıca değerlendirilir.\n\nTeklif almak için ilçenizi, işletme türünü ve izlemek istediğiniz alanları paylaşın. Örneğin bir mağazada giriş ve kasa, bir depoda ise araç girişi ve yükleme kapısı farklı görüntü hedefleridir. Bu bilgiler kamera modeli, lens ve kayıt kapasitesi seçiminde kullanılır.",
+    deepDive: [
+      { title: "Yeni kurulum veya mevcut sistemi yenileme", text: "Yenilemede kullanılabilir kabloları ve kayıt cihazını kontrol ederiz. Yeni kurulumda kamera noktalarını, kablo mesafesini ve kayıt cihazının güvenli konumunu birlikte planlarız." },
+      { title: "Kayıt kapasitesi ve erişim", text: "Sürekli veya olay bazlı kayıt tercihi, kamera sayısı ve görüntü ayarı disk ihtiyacını değiştirir. Teslimde canlı izleme, kayıt arama ve kayıt dışa aktarma adımları ayrı test edilir." },
+      { title: "Kurulum teslimi ve destek", text: "Kamera görüntülerini gündüz ve gerektiğinde gece kontrol edin. Kimin hangi görüntüye erişeceğini, cihaz ve montaj garanti koşullarını ve arıza durumunda destek kanalını teslimde netleştirin." },
+    ],
   },
   {
     slug: "kamera-sistemleri/cctv-kamera",

@@ -12,7 +12,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { Container } from "@/components/ui/Container";
 import { organizationId, websiteId } from "@/data/schemas";
 import { buildMetadata } from "@/lib/seo";
-import { siteConfig } from "@/data/site";
+import { businessCameraPath, siteConfig } from "@/data/site";
 import { getBlogPosts, getProducts, getOksidProducts, getSiteContentBlock, getHomepageFeaturedProducts, getHomepageServicesData, getHomepageFaqs, getSiteSettings } from "@/lib/db";
 
 export const revalidate = 3600;
@@ -24,6 +24,7 @@ export const metadata = buildMetadata({
 
 const installationLinks = [
   { label: "İstanbul güvenlik kamerası kurulumu", href: "/istanbul-kamera-sistemleri" },
+  { label: "İş yeri kamera sistemi kurulumu", href: businessCameraPath },
   { label: "Kocaeli güvenlik sistemleri", href: "/kocaeli-guvenlik-sistemleri" },
   { label: "Ev alarm sistemleri", href: "/alarm-sistemleri/ev-alarm-sistemleri" },
   { label: "İş yeri alarm sistemleri", href: "/alarm-sistemleri/is-yeri-alarm-sistemleri" },

@@ -1,6 +1,7 @@
 export const bayifiProfileUrl = "https://bayifi.com/p/istanbul/primesec-teknoloji";
 export const googleBusinessProfileUrl = "https://www.google.com/maps?cid=4624422082505072098";
 export const instagramProfileUrl = "https://www.instagram.com/primesec.teknoloji/";
+export const businessCameraPath = "/kamera-sistemleri/is-yeri-kamera-kurulumu";
 
 export const siteConfig = {
   name: "PrimeSec Teknoloji",

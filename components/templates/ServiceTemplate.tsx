@@ -22,7 +22,7 @@ import { PageHero } from "@/components/templates/PageHero";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { siteConfig } from "@/data/site";
+import { businessCameraPath, siteConfig } from "@/data/site";
 import { breadcrumbSchema, faqSchema, organizationId } from "@/data/schemas";
 import { serviceGuidance } from "@/data/service-guidance";
 import { getServiceProducts, type ServicePage } from "@/data/services";
@@ -64,6 +64,10 @@ export function ServiceTemplate({
   const href = `/${page.slug}`;
   const canonical = resolveCanonicalUrl(href, page.canonicalUrl);
   const guidance = serviceGuidance[page.slug];
+  const crumbs = [
+    ...(href === businessCameraPath ? [{ label: "Kamera Sistemleri", href: "/kamera-sistemleri" }] : []),
+    { label: page.title, href },
+  ];
   const visuals = getServiceVisuals(page.category);
   const IconComponent = visuals.icon;
   const serviceWhatsappHref = whatsappUrl(`Merhaba, PrimeSec Teknoloji web sitenizde yer alan hizmet hakkında bilgi almak istiyorum.
@@ -81,10 +85,13 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`);
       name: page.title,
       description: page.description,
       provider: { "@id": organizationId },
-      areaServed: kind === "location" ? page.title.split(" ")[0] : undefined,
+      areaServed: page.areaServed ?? (kind === "location" ? page.title.split(" ")[0] : undefined),
       url: canonical,
     },
-    breadcrumbSchema([{ name: "Ana Sayfa", url: "/" }, { name: page.title, url: canonical }]),
+    breadcrumbSchema([
+      { name: "Ana Sayfa", url: "/" },
+      ...crumbs.map((crumb) => ({ name: crumb.label, url: crumb.href === href ? canonical : crumb.href })),
+    ]),
     ...(page.faqs.length > 0 ? [faqSchema(page.faqs)] : []),
   ];
 
@@ -105,7 +112,7 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`);
       <PageHero 
         title={page.heroTitle || page.title} 
         description={page.heroDescription || page.description} 
-        crumbs={[{ label: page.title, href }]} 
+        crumbs={crumbs}
       />
 
       {/* ── 1. Introduction Showcase Section ── */}
@@ -145,9 +152,13 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`);
                     </dl>
                   </div>
                 )}
-                <Link href={guidance.link.href} className="inline-block font-semibold text-primary-700 underline underline-offset-4">
-                  {guidance.link.label}
-                </Link>
+                <ul className="flex flex-wrap gap-x-5 gap-y-3">
+                  {[guidance.link, ...(guidance.related ?? [])].map(({ href, label }) => (
+                    <li key={href}>
+                      <Link href={href} className="font-semibold text-primary-700 underline underline-offset-4">{label}</Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
           </article>
