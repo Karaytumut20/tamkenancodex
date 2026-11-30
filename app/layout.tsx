@@ -52,7 +52,7 @@ const getCachedPublicChrome = unstable_cache(async () => {
     const { mainNavigation } = await import("@/data/navigation");
     return { settings: siteConfig as SiteSettings, headerNavigation: mainNavigation, megaMenusData: {} };
   }
-}, ["public-chrome-v1"], { revalidate: 3600, tags: ["site-navigation", "mega-menu"] });
+}, ["public-chrome-v1"], { revalidate: 3600, tags: ["site-settings", "site-navigation", "mega-menu"] });
 
 export const revalidate = 3600;
 
@@ -148,7 +148,7 @@ export default async function RootLayout({
             },
           ]}
         />
-        <Header navigation={headerNavigation} megaMenusData={megaMenusData} />
+        <Header navigation={headerNavigation} megaMenusData={megaMenusData} whatsappPhone={settings.whatsapp} />
         <main id="main-content" className="overflow-x-hidden">{children}</main>
         <Footer />
         <FloatingContact representatives={settings.representatives} />

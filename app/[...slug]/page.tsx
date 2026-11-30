@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { CorporateTemplate } from "@/components/templates/CorporateTemplate";
 import { ServiceTemplate } from "@/components/templates/ServiceTemplate";
 import { buildMetadata } from "@/lib/seo";
-import { getCorporatePages, getServices, getServiceAreas, getProducts, getOksidProducts } from "@/lib/db";
+import { getCorporatePages, getServices, getServiceAreas, getProducts, getOksidProducts, getSiteSettings } from "@/lib/db";
 
 export const revalidate = 3600;
 
@@ -105,7 +105,8 @@ export default async function CatchAllPage({ params }: { params: Promise<{ slug:
       }).slice(0, 4);
     }
 
-    return <ServiceTemplate page={page} kind={page.type} featuredProducts={featuredProducts} />;
+    const settings = await getSiteSettings();
+    return <ServiceTemplate page={page} kind={page.type} featuredProducts={featuredProducts} whatsappPhone={settings.whatsapp} />;
   }
   
   const corporatePages = await getCorporatePages();

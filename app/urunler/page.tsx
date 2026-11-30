@@ -3,7 +3,7 @@ import { PageHero } from "@/components/templates/PageHero";
 import { ProductGrid } from "@/components/products/ProductGrid";
 import { Container } from "@/components/ui/Container";
 import { buildMetadata } from "@/lib/seo";
-import { getProducts, getOksidProducts } from "@/lib/db";
+import { getProducts, getOksidProducts, getSiteSettings } from "@/lib/db";
 
 export const revalidate = 3600;
 
@@ -36,6 +36,7 @@ function uniqueCategories(values: string[]) {
 }
 
 export default async function ProductsPage() {
+  const settingsPromise = getSiteSettings();
   // Her iki kaynaktan da ürünleri çek ve birleştir
   let dbProducts: any[] = [];
   let oksidProducts: any[] = [];
@@ -82,6 +83,7 @@ export default async function ProductsPage() {
   const categories = uniqueCategories(
     gridProducts.map((product) => product.categoryAlt || product.category)
   );
+  const settings = await settingsPromise;
 
   return (
     <>
@@ -100,6 +102,7 @@ export default async function ProductsPage() {
             initialCategories={categories}
             initialBrands={brands}
             initialSubCategories={categories}
+            whatsappPhone={settings.whatsapp}
           />
         </Container>
       </section>

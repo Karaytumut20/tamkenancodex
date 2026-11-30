@@ -3,7 +3,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { whatsappUrl } from "@/lib/whatsapp";
 import { Compass, ShieldCheck, Headphones, Settings, ArrowRight } from "lucide-react";
 
-export function PlanBanner() {
+export function PlanBanner({ whatsappPhone }: { whatsappPhone: string }) {
   return (
     <section className="hero-bg py-16 md:py-24 relative overflow-hidden">
       {/* Background radial glow - WhyPrimeSec ile aynı */}
@@ -88,7 +88,7 @@ export function PlanBanner() {
                   Kendi Sistemini Tasarla <ArrowRight className="h-4 w-4 shrink-0" />
                 </Link>
                 <ButtonLink
-                  href={whatsappUrl("Merhaba, PrimeSec Teknoloji ile güvenlik sistemimi planlamak istiyorum.")}
+                  href={whatsappUrl("Merhaba, PrimeSec Teknoloji ile güvenlik sistemimi planlamak istiyorum.", whatsappPhone)}
                   variant="whatsapp"
                   size="lg"
                   className="w-full justify-center flex items-center gap-2"

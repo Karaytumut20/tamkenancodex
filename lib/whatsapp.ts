@@ -22,8 +22,7 @@ export function customerWhatsappUrl(phone: string, customerName?: string) {
 }
 
 export function whatsappUrl(message: string, phone?: string) {
-  if (!phone) return `/whatsapp?text=${encodeURIComponent(message)}`;
-  return `https://wa.me/${normalizeWhatsAppNumber(phone)}?text=${encodeURIComponent(message)}`;
+  return directWhatsappUrl(message, phone || siteConfig.whatsapp);
 }
 
 export function directWhatsappUrl(message: string, phone: string) {
@@ -34,8 +33,7 @@ export function productWhatsappUrl(product: Product, phone?: string) {
   return whatsappUrl(`Merhaba, PrimeSec Teknoloji web sitenizde yer alan ürün hakkında bilgi almak istiyorum.
 
 Ürün Adı: ${product.name}
-Ürün Kodu: ${product.code}
-Ürün URL: ${siteConfig.siteUrl}/urunler/${product.slug}
+${product.code ? `Ürün Kodu: ${product.code}\n` : ""}Ürün URL: ${siteConfig.siteUrl}/urunler/${product.slug}
 
 Bu ürün için detaylı bilgi ve teklif alabilir miyim?`, phone);
 }

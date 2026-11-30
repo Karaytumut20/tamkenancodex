@@ -80,6 +80,33 @@ export async function generateStaticParams() {
   }
 }
 
+type CatalogProduct = (Product | OksidProduct) & Partial<Pick<OksidProduct,
+  "categoryAlt" | "garantiAy" | "sideAttributes" | "technicalAttributes"
+>> & { canonicalUrl?: string };
+
+function productSpecs(product: CatalogProduct) {
+  if (product.technicalAttributes?.length) return product.technicalAttributes;
+  if (product.categoryAlt !== undefined || product.showSpecs === false) return [];
+  return product.specs ?? [];
+}
+
+function productSearchDescription(product: CatalogProduct) {
+  const description = product.metaDescription?.trim() || product.description?.trim();
+  if (description) return description;
+
+  const spec = productSpecs(product).find((item) =>
+    (!("active" in item) || item.active !== false) &&
+    item.title?.trim() && item.description?.trim() &&
+    item.title.length + item.description.length <= 60,
+  );
+
+  if (spec) {
+    return `${product.name}. ${spec.title.trim()}: ${spec.description.trim()}. PrimeSec Teknoloji'den teklif alın.`;
+  }
+
+  return `${product.name} için ürün bilgilerini inceleyin ve PrimeSec Teknoloji'den teklif alın.`;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -91,7 +118,7 @@ export async function generateMetadata({
     if (product) {
       return buildMetadata({
         title: product.metaTitle || `${product.name} | PrimeSec Teknoloji`,
-        description: product.metaDescription || product.description,
+        description: productSearchDescription(product),
         path: `/urunler/${product.slug}`,
         image: product.image,
         robotsIndex: product.robotsIndex,
@@ -150,6 +177,7 @@ export default async function ProductDetailPage({
     <OksidProductPage
       product={product}
       productWhatsApp={productWhatsApp}
+      catalogWhatsApp={settings.whatsapp}
     />
   );
 
@@ -511,7 +539,7 @@ export default async function ProductDetailPage({
 
           <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
             {related.map((item: any) => (
-              <ProductCard key={item.slug} product={item} />
+              <ProductCard key={item.slug} product={item} whatsappPhone={settings.whatsapp} />
             ))}
           </div>
         </Container>
@@ -577,23 +605,35 @@ function buildProductCopy(product: Product | any) {
 // Oksid Ürün Detay Sayfası — XML kaynaklı ürünler için premium layout
 // Fiyat / döviz bilgisi HİÇBİR YERDE render edilmez.
 // ─────────────────────────────────────────────────────────────────────────────
-async function OksidProductPage({ product, productWhatsApp }: { product: OksidProduct | any; productWhatsApp: string }) {
+async function OksidProductPage({ product, productWhatsApp, catalogWhatsApp }: {
+  product: CatalogProduct;
+  productWhatsApp: string;
+  catalogWhatsApp: string;
+}) {
   const canonical = resolveCanonicalUrl(`/urunler/${product.slug}`, product.canonicalUrl);
-  let manuelUrunler: any[] = [];
-  let tumOksidUrunler: any[] = [];
+  let manuelUrunler: (Product & { isActive?: boolean })[] = [];
+  let tumOksidUrunler: OksidProduct[] = [];
   try {
     [manuelUrunler, tumOksidUrunler] = await Promise.all([getProducts(), getOksidProducts()]);
   } catch (err) {
     console.error("[OksidProductPage] related products fetch error:", err);
   }
-  const tumUrunler = [...manuelUrunler, ...tumOksidUrunler];
-  const ayniKategori = tumUrunler.filter((item: any) =>
-    item.slug !== product.slug &&
-    item.category &&
-    product.category &&
-    item.category.toLocaleLowerCase("tr-TR") === product.category.toLocaleLowerCase("tr-TR"),
-  );
-  const ilgiliUrunler = (ayniKategori.length > 0 ? ayniKategori : tumUrunler.filter((item: any) => item.slug !== product.slug)).slice(0, 4);
+  const categoryKey = (value?: string) => value?.trim().toLocaleLowerCase("tr-TR");
+  const category = categoryKey(product.category);
+  const subcategory = categoryKey(product.categoryAlt);
+  const brand = categoryKey(product.brand);
+  const relatedBySlug = new Map<string, CatalogProduct>();
+  for (const item of [...tumOksidUrunler, ...manuelUrunler]) {
+    if (!item.slug || item.slug === product.slug || item.isActive === false || ("redirectTo" in item && item.redirectTo)) continue;
+    if (!relatedBySlug.has(item.slug)) relatedBySlug.set(item.slug, item);
+  }
+  const relevance = (item: { category?: string; categoryAlt?: string; brand?: string }) =>
+    (subcategory && categoryKey(item.categoryAlt) === subcategory ? 4 : 0) +
+    (category && categoryKey(item.category) === category ? 2 : 0) +
+    (brand && categoryKey(item.brand) === brand ? 1 : 0);
+  const ilgiliUrunler = [...relatedBySlug.values()]
+    .sort((a, b) => relevance(b) - relevance(a))
+    .slice(0, 4);
 
   const attributeEntries = (items: unknown): [string, string][] => Array.isArray(items)
     ? items
@@ -601,9 +641,13 @@ async function OksidProductPage({ product, productWhatsApp }: { product: OksidPr
         .map((item: any) => [String(item.title), String(item.description)])
     : [];
   const sideAttributeEntries = attributeEntries(product.sideAttributes);
-  const technicalAttributeEntries = attributeEntries(product.technicalAttributes);
+  const technicalAttributeEntries = attributeEntries(productSpecs(product));
+  const description = product.description?.trim();
+  const details = (product.longDescription ?? "").split(/\n{2,}/)
+    .map((paragraph) => paragraph.trim())
+    .filter((paragraph) => paragraph && paragraph !== description);
 
-  const whatsappMesaj = `Merhaba, ${product.name} ürünü hakkında bilgi almak istiyorum. Ürün Kodu: ${product.code}`;
+  const whatsappMesaj = `Merhaba, ${product.name} ürünü hakkında bilgi almak istiyorum.${product.code ? ` Ürün Kodu: ${product.code}` : ""}`;
   const whatsappUrl = buildWhatsAppUrl(whatsappMesaj, productWhatsApp);
 
   return (
@@ -614,7 +658,7 @@ async function OksidProductPage({ product, productWhatsApp }: { product: OksidPr
             "@context": "https://schema.org",
             "@type": "WebPage",
             name: product.name,
-            description: product.description || undefined,
+            description: description || details[0] || undefined,
             primaryImageOfPage: product.image
               ? { "@type": "ImageObject", url: new URL(product.image, siteConfig.siteUrl).toString() }
               : undefined,
@@ -672,10 +716,11 @@ async function OksidProductPage({ product, productWhatsApp }: { product: OksidPr
             <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-ink leading-tight break-words">
               {product.name}
             </h1>
+            {description && <p className="text-base leading-7 text-ink-muted">{description}</p>}
 
             {/* Garanti & Kod Bilgisi */}
             <div className="flex flex-wrap gap-3">
-              {product.garantiAy > 0 && (
+              {Boolean(product.garantiAy && product.garantiAy > 0) && (
                 <div className="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-extrabold border bg-blue-50 border-blue-200 text-blue-700">
                   <ShieldCheck className="h-4 w-4" />
                   {product.garantiAy} Ay Garanti
@@ -729,6 +774,21 @@ async function OksidProductPage({ product, productWhatsApp }: { product: OksidPr
           </div>
         </Container>
       </section>
+
+      {details.length > 0 && (
+        <section className="border-t border-slate-100 bg-white py-10 md:py-14">
+          <Container>
+            <div className="mx-auto max-w-4xl">
+              <h2 className="text-2xl font-bold text-ink">Ürün açıklaması</h2>
+              <div className="mt-4 space-y-3 break-words text-base leading-7 text-ink-muted">
+                {details.map((paragraph, index) => (
+                  <p key={index} className="whitespace-pre-line">{paragraph}</p>
+                ))}
+              </div>
+            </div>
+          </Container>
+        </section>
+      )}
 
       {/* ── 2. Tüm Teknik Özellikler ── */}
       {technicalAttributeEntries.length > 0 && (
@@ -794,7 +854,7 @@ async function OksidProductPage({ product, productWhatsApp }: { product: OksidPr
             </div>
             <div className="grid gap-4 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
               {ilgiliUrunler.map((item) => (
-                <ProductCard key={item.slug} product={item as any} />
+                <ProductCard key={item.slug} product={item as any} whatsappPhone={catalogWhatsApp} />
               ))}
             </div>
           </Container>

@@ -23,6 +23,7 @@ interface ProductGridProps {
   initialBrands?: string[];
   initialCategories?: string[];
   initialSubCategories?: string[];
+  whatsappPhone: string;
 }
 
 function ProductQueryFilters({ setBrand, setCategory }: { setBrand: (value: string) => void; setCategory: (value: string) => void }) {
@@ -43,6 +44,7 @@ export function ProductGrid({
   initialBrands,
   initialCategories,
   initialSubCategories,
+  whatsappPhone,
 }: ProductGridProps) {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
@@ -230,7 +232,7 @@ export function ProductGrid({
         {filtered.length ? (
           <>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:gap-6">
-              {visibleProducts.map((product: any) => <ProductCard key={product.slug} product={product} />)}
+              {visibleProducts.map((product: any) => <ProductCard key={product.slug} product={product} whatsappPhone={whatsappPhone} />)}
             </div>
             {visibleProducts.length < filtered.length && (
               <div className="mt-8 flex justify-center">

@@ -274,7 +274,7 @@ export async function CorporateTemplate({ page }: { page: CorporatePage & { cano
               <ButtonLink href="/kendi-sistemini-tasarla">
                 Ücretsiz Keşif Al
               </ButtonLink>
-              <ButtonLink href={whatsappUrl("Merhaba, PrimeSec Teknoloji ile iletişime geçmek istiyorum.")} variant="outlineBlue">
+              <ButtonLink href={whatsappUrl("Merhaba, PrimeSec Teknoloji ile iletişime geçmek istiyorum.", settings.whatsapp)} variant="outlineBlue">
                 WhatsApp
               </ButtonLink>
             </div>

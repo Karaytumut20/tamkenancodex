@@ -96,12 +96,12 @@ export default async function HomePage() {
           </ul>
         </Container>
       </section>
-      <PlanBanner />
+      <PlanBanner whatsappPhone={settings.whatsapp} />
       <ProductCarousel initialProducts={featuredProducts.length > 0 ? featuredProducts : undefined} />
       <SystemBuilderCTA />
       <BrandChips />
       <WhyPrimeSec />
-      <FaqBlog initialBlogPosts={dbPosts} initialFaqs={faqs} />
+      <FaqBlog initialBlogPosts={dbPosts} initialFaqs={faqs} whatsappPhone={settings.whatsapp} />
       <HomePopup
         active={settings.popupActive}
         title={settings.popupTitle}

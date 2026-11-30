@@ -22,9 +22,10 @@ const MobileMenu = dynamic(
 type Props = {
   navigation?: NavigationItem[];
   megaMenusData?: Record<string, MegaMenuData | null>;
+  whatsappPhone: string;
 };
 
-export function Header({ navigation = mainNavigation, megaMenusData = {} }: Props) {
+export function Header({ navigation = mainNavigation, megaMenusData = {}, whatsappPhone }: Props) {
   const pathname = usePathname();
   const [activeMenu, setActiveMenu] = useState<MegaMenuKey | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -126,7 +127,7 @@ export function Header({ navigation = mainNavigation, megaMenusData = {} }: Prop
           {/* Mobile / Tablet — hamburger + optional WhatsApp pill */}
           <div className="flex shrink-0 items-center gap-2 xl:hidden" onMouseEnter={() => setActiveMenu(null)}>
             <ButtonLink
-              href={whatsappUrl("Merhaba, PrimeSec Teknoloji'den bilgi almak istiyorum.")}
+              href={whatsappUrl("Merhaba, PrimeSec Teknoloji'den bilgi almak istiyorum.", whatsappPhone)}
               variant="outlineBlue"
               size="sm"
               className="hidden rounded-full border-border text-ink sm:inline-flex text-[13px] h-9 px-4 whitespace-nowrap"

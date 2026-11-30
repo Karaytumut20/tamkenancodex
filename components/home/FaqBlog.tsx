@@ -14,9 +14,10 @@ import { whatsappUrl } from "@/lib/whatsapp";
 interface FaqBlogProps {
   initialBlogPosts?: BlogPost[];
   initialFaqs?: any[];
+  whatsappPhone: string;
 }
 
-export function FaqBlog({ initialBlogPosts, initialFaqs }: FaqBlogProps) {
+export function FaqBlog({ initialBlogPosts, initialFaqs, whatsappPhone }: FaqBlogProps) {
   const [openFaq, setOpenFaq] = useState(0);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
@@ -74,7 +75,7 @@ export function FaqBlog({ initialBlogPosts, initialFaqs }: FaqBlogProps) {
                     <p className="font-bold text-ink">Başka sorunuz mu var?</p>
                   </div>
                   <ButtonLink
-                     href={whatsappUrl("Merhaba, sormak istediğim soru var...")}
+                     href={whatsappUrl("Merhaba, sormak istediğim soru var...", whatsappPhone)}
                     variant="whatsapp"
                     className="w-full justify-center rounded-xl px-5 py-2.5 text-sm font-extrabold shadow-md md:hover:shadow-lg"
                   >

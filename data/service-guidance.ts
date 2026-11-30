@@ -15,6 +15,7 @@ export const serviceGuidance: Partial<Record<string, ServiceGuide>> = {
     title: "İşletmenize uygun kamera kurulumunu planlayın",
     text: "İş yerinde kamera sayısını belirlemeden önce hangi noktalarda net görüntü gerektiğini, kayıt süresini ve görüntüye kimlerin erişeceğini belirleyin.",
     link: businessCameraLink,
+    related: [{ label: "Hikvision kamera sistemleri rehberi", href: "/blog/hikvision-kamera-sistemleri-nedir" }],
   },
   [businessCameraPath.slice(1)]: {
     title: "Keşiften önce hazırlayabileceğiniz bilgiler",

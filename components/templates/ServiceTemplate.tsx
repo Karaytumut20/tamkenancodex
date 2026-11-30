@@ -46,7 +46,8 @@ const getServiceVisuals = (category: string) => {
 export function ServiceTemplate({
   page,
   kind = "service",
-  featuredProducts = []
+  featuredProducts = [],
+  whatsappPhone,
 }: {
   page: ServicePage & {
     heroTitle?: string;
@@ -59,6 +60,7 @@ export function ServiceTemplate({
   };
   kind?: "service" | "location" | "corporate";
   featuredProducts?: any[];
+  whatsappPhone: string;
 }) {
   const products = featuredProducts.length > 0 ? featuredProducts : getServiceProducts(page.category);
   const href = `/${page.slug}`;
@@ -75,7 +77,7 @@ export function ServiceTemplate({
 Hizmet: ${page.title}
 Sayfa URL: ${siteConfig.siteUrl}${href}
 
-Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`);
+Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`, whatsappPhone);
 
   const schema = [
     {
@@ -360,7 +362,7 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`);
           
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
             {products.map((product) => (
-              <ProductCard key={product.slug} product={product} />
+              <ProductCard key={product.slug} product={product} whatsappPhone={whatsappPhone} />
             ))}
           </div>
         </Container>
