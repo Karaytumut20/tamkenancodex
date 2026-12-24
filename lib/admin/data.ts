@@ -1,4 +1,7 @@
 import { readPages } from "@/lib/read-pages";
+import { searchCopy } from "@/data/search-copy";
+import { editorialSummary } from "@/data/search-summaries";
+import { locations } from "@/data/locations";
 import { productCopy, productSearchDescription, excerpt, searchTitle } from "@/lib/content-assistant";
 import { normalizeOksidRow } from "@/lib/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -230,23 +233,40 @@ async function getSeoRows({
       altColumn,
       ["pages","blog_posts","projects"].includes(table) ? "status" : "is_active",
       ...(table === "blog_posts" ? ["excerpt","content"] : table==="projects"?["summary","content"]:[]),
+      ...(table === "pages" ? ["excerpt"] : table === "services" ? ["hero_description","intro_content"] : table === "service_areas" ? ["description"] : []),
       "updated_at",
     ].filter(Boolean).join(", ");
 
-    const rows = await readPages((from,to)=>supabase.from(table).select(columns)
-      .order("updated_at",{ascending:false}).order("id").range(from,to)) as unknown as Record<string,unknown>[];
+    // Older CMS tables can lack optional SEO columns. Only return the mapped fields below.
+    let selection = columns;
+    const rows = await readPages(async (from,to)=>{
+      const fetchRows = () => supabase.from(table).select(selection).order("id").range(from,to);
+      const result = await fetchRows();
+      if (result.error?.code !== "42703") return result;
+      selection = "*";
+      return fetchRows();
+    }) as unknown as Record<string,unknown>[];
     return rows.map((row) => {
       const slug = typeof row.slug === "string" ? row.slug : "";
       const title = typeof row[titleColumn] === "string" ? String(row[titleColumn]) : slug || String(row.id);
       const published = row.status ? row.status==="published" : row.is_active !== false;
       const auto = table==="blog_posts" || table==="projects";
+      const path = `${pathPrefix}${slug}`.replace("//", "/");
+      const metaTitle = String(row.meta_title || (auto ? searchTitle(title) : `${title} | PrimeSec Teknoloji`));
+      let description = String(row.meta_description || row.excerpt || row.summary || row.hero_description || row.intro_content ||
+        row.description || (auto ? excerpt(String(row.content || title)) : ""));
+      if (table === "service_areas" && description.length < 45) {
+        description = locations.find(item => item.slug === slug)?.description || description || title;
+      }
+      if (table === "services" || table === "blog_posts") description = editorialSummary(description);
+      const display = searchCopy(path, metaTitle, description);
       return {
         id: String(row.id),
         title,
         type: type + (published ? " · Yayında" : " · Taslak / pasif"),
-        path: `${pathPrefix}${slug}`.replace("//", "/"),
-        meta_title: String(row.meta_title || (auto ? searchTitle(title) : "")),
-        meta_description: String(row.meta_description || row.excerpt || row.summary || (auto ? excerpt(String(row.content || "")) : "")),
+        path,
+        meta_title: display.title,
+        meta_description: display.description,
         focus_keyword: row.focus_keyword as string | null,
         robots_index: published ? row.robots_index as string | null : "noindex",
         image_alt: altColumn === "image_alt" ? row.image_alt as string | null : null,

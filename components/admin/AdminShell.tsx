@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
+  Search,
   Boxes,
   Home,
   LogOut,
@@ -51,6 +52,7 @@ const navItems = [
   { href: "/admin/homepage/services", label: "Hizmet Alanları", icon: AppWindow, desc: "Ana sayfa hizmetleri", roles: ["super_admin", "editor", "viewer"] },
   { href: "/admin/faqs", label: "Sık Sorulan Sorular", icon: HelpCircle, desc: "Soru ve cevaplar", roles: ["super_admin", "editor", "viewer"] },
   { href: "/admin/blog", label: "Blog Yazıları", icon: BookOpen, desc: "Haber ve yazılar", roles: ["super_admin", "editor", "viewer"] },
+  { href: "/admin/seo", label: "SEO Merkezi", icon: Search, desc: "Arama başlıkları ve açıklamalar", roles: ["super_admin", "editor"] },
   { href: "/admin/settings", label: "Site & Genel Ayarlar", icon: Phone, desc: "Pop-up, iletişim vb.", roles: ["super_admin", "editor", "viewer"] },
 ];
 

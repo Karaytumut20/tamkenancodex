@@ -23,7 +23,7 @@ export default async function SeoPage({searchParams}:{searchParams:Promise<{page
     <ProtectedAdminPage roles={["super_admin", "editor"]}>
       <AdminPageHeader
         title="SEO merkezi"
-        description="Ürünlerde sayfa oluşturulurken hesaplanan başlık ve açıklamalar gösterilir. Puan içerik kontrolü içindir, sıralamayı ölçmez."
+        description="Başlık ve açıklamayı görmek için sayfa adresinin altındaki ayrıntıyı açın. Puan içerik kontrolü içindir, sıralamayı ölçmez."
         action={
           <Link href="/admin/seo-settings/new" className="inline-flex h-11 items-center rounded-lg primesec-navy-action px-5 text-sm font-extrabold text-white">
             Yeni SEO ayarı

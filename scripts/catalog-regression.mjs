@@ -22,7 +22,13 @@ const resources=compile("lib/admin/resources.ts");
 const slug=compile("lib/slug.ts");
 const pages=compile("lib/read-pages.ts");
 const copy=compile("lib/content-assistant.ts");
+const snippets=compile("data/search-copy.ts");
+const summaries=compile("data/search-summaries.ts");
+const path="/blog/guvenlik-kamerasi-kayit-suresi-nasil-hesaplanir";
+assert.match(snippets.searchCopy(path,"Kamera Kayıt Süresi Nasıl Hesaplanır? | PrimeSec","").title,/1 TB/);
+assert.deepEqual(snippets.searchCopy(path,"Özel başlık","Özel açıklama"),{title:"Özel başlık",description:"Özel açıklama"});
 const {ContentAssistant}=compile("components/admin/ContentAssistant.tsx",{
+  "@/data/search-copy":snippets,"@/data/search-summaries":summaries,
   "@/lib/slug":slug,"@/app/admin/products/actions":{},"@/lib/content-assistant":copy
 });
 const {ResourceFormClient}=compile("components/admin/ResourceFormClient.tsx",{

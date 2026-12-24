@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { slugify } from "@/lib/slug";
+import { searchCopy } from "@/data/search-copy";
+import { editorialSummary } from "@/data/search-summaries";
 import { getEditorialIndex } from "@/app/admin/products/actions";
 import { excerpt, productCopy, readingTime, searchTitle } from "@/lib/content-assistant";
 
@@ -78,10 +80,11 @@ export function ContentAssistant({ kind, category, currentSlug, recordId, catego
         : blog && field("status")==="published" && !content ? "Yayınlamak için yazıyı ekleyin." : "";
       setCheck({path:slug ? (blog?"/blog/":"/urunler/")+slug : "",warning:blocked,
         href:conflict?.archived?"/admin/products":conflict?.href || similar?.href || "",notes});
+      const title = field("meta_title") || (name ? searchTitle(name) : "");
+      const description = field("meta_description") || (blog ? field("excerpt") || excerpt(content || name) :
+        excerpt(field("short_description")) || (name ? copy.description : ""));
       setPreview({
-        title: field("meta_title") || (name ? searchTitle(name) : ""),
-        description: field("meta_description") || (blog ? field("excerpt") || excerpt(content) :
-          excerpt(field("short_description")) || (name ? copy.description : "")),
+        ...(blog ? searchCopy("/blog/" + slug, title, editorialSummary(description)) : { title, description }),
         note: blog ? (content ? (field("reading_time") || readingTime(content)) + " okuma" : "Yazı içeriği henüz boş.") :
           "Model kodunu ve doğruladığınız özellikleri girin. Fiyat, müşteri bilgisi veya alış maliyeti eklemeyin.",
       });
