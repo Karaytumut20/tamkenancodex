@@ -18,7 +18,7 @@ export default async function ProductsPage() {
   await requireAdmin(productResource.roles);
   const [products, oksidList, history] = await Promise.all([
     readPages((from,to) => supabase.from("products").select("id,title,sku,is_active,updated_at,archived_at").order("id").range(from,to)),
-    readPages((from,to) => supabase.from("oksid_urunler").select("id,urun_adi,stok_kodu,kategori_ana,kategori_alt,is_active,updated_at,archived_at").order("id").range(from,to)),
+    readPages((from,to) => supabase.from("oksid_urunler").select("id,urun_adi,stok_kodu,kategori_ana,kategori_alt,is_active,updated_at,archived_at", {count:"exact"}).order("id").range(from,to), 500),
     supabase.from("catalog_history").select("id,slug,action,actor,changed_at").order("id",{ascending:false}).limit(40)
   ]);
   const oksidKategoriler: Record<string, number> = {};
@@ -52,7 +52,7 @@ export default async function ProductsPage() {
         description="Ürünlerinizi buradan ekleyin, düzenleyin veya silin."
         action={
           <div className="flex items-center gap-3">
-            <Link
+            <Link prefetch={false}
               href="/admin/oksid-sync"
               className="inline-flex h-12 items-center gap-2 rounded-xl border-2 border-cyan-200 bg-cyan-50 px-5 text-sm font-black text-cyan-700 hover:bg-cyan-100 transition-colors"
             >
@@ -65,7 +65,7 @@ export default async function ProductsPage() {
               buttonLabel="Yeni Ürün Ekle"
               buttonClassName="inline-flex h-12 items-center gap-2 rounded-xl bg-cyan-600 border-2 border-cyan-700 px-6 text-base font-black text-white hover:bg-cyan-700 transition-colors"
             >
-              <ResourceForm resource={productResource} row={null} />
+              <ResourceForm resource={productResource} row={null} catalogCategories={Object.keys(oksidKategoriler)} />
             </InlineCreateModal>
           </div>
         }
@@ -84,7 +84,7 @@ export default async function ProductsPage() {
                 <span className="text-base font-bold text-slate-500">ürün aktif</span>
               </p>
             </div>
-            <Link
+            <Link prefetch={false}
               href="/admin/oksid-sync"
               className="inline-flex items-center gap-2 h-10 px-4 rounded-xl bg-cyan-600 text-white text-sm font-black hover:bg-cyan-700 transition-colors shrink-0"
             >

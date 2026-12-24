@@ -202,7 +202,7 @@ export function CustomerProfileClient({
           <div className="space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="text-xl font-black text-slate-800">Randevu Geçmişi</h3>
-              <Link 
+              <Link prefetch={false}
                 href={`/admin/calendar?setup=add&customer_id=${customer.id}`}
                 className="inline-flex h-9 px-4 rounded-xl bg-cyan-600 text-white text-xs font-black hover:bg-cyan-700 transition-colors items-center gap-1.5"
               >
@@ -279,7 +279,7 @@ export function CustomerProfileClient({
                           </span>
                         </td>
                         <td className="p-3">
-                          <Link href={`/admin/service-orders/${o.id}`} className="text-xs font-black text-cyan-600 hover:text-cyan-700">Gör →</Link>
+                          <Link prefetch={false} href={`/admin/service-orders/${o.id}`} className="text-xs font-black text-cyan-600 hover:text-cyan-700">Gör →</Link>
                         </td>
                       </tr>
                     ))}
@@ -358,7 +358,7 @@ export function CustomerProfileClient({
                           )}
                         </td>
                         <td className="p-3">
-                          <Link href={`/admin/service-orders/${m.service_order_id}`} className="font-bold text-cyan-600 hover:text-cyan-700">
+                          <Link prefetch={false} href={`/admin/service-orders/${m.service_order_id}`} className="font-bold text-cyan-600 hover:text-cyan-700">
                             {m.service_order?.order_number || "Bilinmiyor"}
                           </Link>
                         </td>
@@ -399,7 +399,7 @@ export function CustomerProfileClient({
                           {formatMoney(Number(o.grand_total || 0), o.labor_price_currency)}
                         </td>
                         <td className="p-3">
-                          <Link href={`/admin/service-orders/${o.id}`} className="text-xs font-black text-cyan-600 hover:text-cyan-700">Düzenle / Detay →</Link>
+                          <Link prefetch={false} href={`/admin/service-orders/${o.id}`} className="text-xs font-black text-cyan-600 hover:text-cyan-700">Düzenle / Detay →</Link>
                         </td>
                       </tr>
                     ))}

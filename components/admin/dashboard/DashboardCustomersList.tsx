@@ -34,7 +34,7 @@ export function DashboardCustomersList({
           <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
             <UserPlus className="h-5 w-5 text-emerald-600" /> Son Eklenen Müşteriler
           </h3>
-          <Link href="/admin/customers" className="text-xs font-black text-cyan-600 hover:text-cyan-700">Tümü →</Link>
+          <Link prefetch={false} href="/admin/customers" className="text-xs font-black text-cyan-600 hover:text-cyan-700">Tümü →</Link>
         </div>
 
         {recentCustomers.length === 0 ? (
@@ -68,7 +68,7 @@ export function DashboardCustomersList({
           <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
             <DollarSign className="h-5 w-5 text-rose-500" /> Tahsilat Bekleyen Müşteriler
           </h3>
-          <Link href="/admin/reports?tab=borclu_musteriler" className="text-xs font-black text-cyan-600 hover:text-cyan-700">Borç Raporu →</Link>
+          <Link prefetch={false} href="/admin/reports?tab=borclu_musteriler" className="text-xs font-black text-cyan-600 hover:text-cyan-700">Borç Raporu →</Link>
         </div>
 
         {unpaidCustomers.length === 0 ? (

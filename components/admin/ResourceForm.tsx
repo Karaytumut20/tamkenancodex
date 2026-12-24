@@ -51,10 +51,10 @@ async function getBrandOptions() {
   }
 }
 
-async function getProductCategoryOptions() {
+async function getProductCategoryOptions(catalogCategories?: string[]) {
   try {
     const supabase = await createSupabaseServerClient();
-    const [{ data, error }, oksidProducts] = await Promise.all([
+    const [{ data, error }, categories] = await Promise.all([
       supabase
         .from("categories")
         .select("id, name, description")
@@ -62,7 +62,7 @@ async function getProductCategoryOptions() {
         .eq("is_active", true)
         .order("sort_order", { ascending: true })
         .order("name", { ascending: true }),
-      getOksidCardIndex(),
+      catalogCategories ?? getOksidCardIndex().then(items => items.map(p => p.categoryAlt || p.category || "")),
     ]);
 
     if (error) return [];
@@ -73,8 +73,8 @@ async function getProductCategoryOptions() {
       description: typeof item.description === "string" ? item.description : "",
     }));
     const seen = new Set(managedOptions.map((option) => categoryKey(option.value)));
-    const oksidOptions = oksidProducts
-      .map((product) => String(product.categoryAlt || product.category || "").trim())
+    const oksidOptions = categories
+      .map((value) => String(value).trim())
       .filter((name) => {
         if (!name || seen.has(categoryKey(name))) return false;
         seen.add(categoryKey(name));
@@ -92,13 +92,17 @@ async function getProductCategoryOptions() {
 export async function ResourceForm({
   resource,
   row,
+  catalogCategories,
 }: {
   resource: AdminResource;
   row: Record<string, unknown> | null;
+  catalogCategories?: string[];
 }) {
-  const menuParentOptions = resource.key === "menuItems" ? await getMenuParentOptions() : [];
-  const brandOptions = resource.key === "products" ? await getBrandOptions() : [];
-  const productCategoryOptions = resource.key === "products" ? await getProductCategoryOptions() : [];
+  const [menuParentOptions, brandOptions, productCategoryOptions] = await Promise.all([
+    resource.key === "menuItems" ? getMenuParentOptions() : [],
+    resource.key === "products" ? getBrandOptions() : [],
+    resource.key === "products" ? getProductCategoryOptions(catalogCategories) : [],
+  ]);
 
   return (
     <ResourceFormClient

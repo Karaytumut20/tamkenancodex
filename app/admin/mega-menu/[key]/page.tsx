@@ -65,7 +65,7 @@ export default async function MegaMenuDetailPage({
   return (
     <ProtectedAdminPage>
       <div className="mb-6">
-        <Link
+        <Link prefetch={false}
           href="/admin/mega-menu"
           className="inline-flex items-center gap-2 text-sm font-bold text-slate-500 hover:text-cyan-600 transition-colors"
         >

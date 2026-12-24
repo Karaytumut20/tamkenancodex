@@ -65,6 +65,7 @@ export async function middleware(request: NextRequest) {
       },
       setAll(cookiesToSet) {
         cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+        requestHeaders.set("cookie", request.cookies.toString());
         refreshedCookies.push(...cookiesToSet.map(({ name, value, options }) => ({ name, value, ...options })));
         response = NextResponse.next({ request: { headers: requestHeaders } });
         cookiesToSet.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
@@ -125,6 +126,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
+  regions: ["syd1"],
   matcher: ["/admin/:path*", "/api/admin/:path*"],
 };
 

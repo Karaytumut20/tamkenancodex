@@ -501,7 +501,7 @@ export function ServiceOrderClient({
             </span>
           </div>
           <p className="text-xs font-semibold text-slate-500 mt-2">
-            Müşteri: <Link href={`/admin/customers/${order.customer_id}`} className="font-extrabold text-cyan-600 hover:underline">{order.customer?.name}</Link> ({order.customer?.phone})
+            Müşteri: <Link prefetch={false} href={`/admin/customers/${order.customer_id}`} className="font-extrabold text-cyan-600 hover:underline">{order.customer?.name}</Link> ({order.customer?.phone})
           </p>
         </div>
 
@@ -522,7 +522,7 @@ export function ServiceOrderClient({
           >
             <Printer className="h-4 w-4" /> Yazdır / PDF
           </button>
-          <Link
+          <Link prefetch={false}
             href="/admin/service-orders"
             className="inline-flex h-11 items-center justify-center rounded-xl bg-slate-800 text-white px-5 text-sm font-black hover:bg-slate-900 transition-colors"
           >

@@ -62,7 +62,7 @@ export function AdminTable({
                   <td className="px-4 py-3">
                     <div className="flex justify-end gap-2">
                       {resource.canEdit ? (
-                        <Link
+                        <Link prefetch={false}
                           href={`${resource.path}/${row.id}/edit`}
                           className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-ink hover:border-primary-400 hover:text-primary-600"
                           aria-label="Edit"

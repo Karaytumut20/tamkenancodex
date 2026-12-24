@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   ArrowLeft,
   BookOpen,
   Search,
+  Loader2,
   Boxes,
   Home,
   LogOut,
@@ -26,7 +27,6 @@ import {
   BarChart3,
   Receipt,
   Building2,
-  DollarSign,
 } from "lucide-react";
 import { signOutAdmin } from "@/lib/admin/actions";
 import type { AdminProfile } from "@/lib/admin/auth";
@@ -59,19 +59,17 @@ const navItems = [
 export function AdminShell({
   children,
   profile,
-  usdTryRate,
+  rateBadge,
 }: {
   children: React.ReactNode;
   profile: AdminProfile;
-  usdTryRate: {
-    rate: number;
-    date: string;
-    source: "TCMB";
-  } | null;
+  rateBadge: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [pending, startNavigation] = useTransition();
+  const [target, setTarget] = useState("");
 
   const visibleNavItems = navItems.filter((item) => {
     if (!item.roles) return true;
@@ -86,16 +84,22 @@ export function AdminShell({
         key={item.href}
         href={item.href}
         prefetch={false}
-        onMouseEnter={() => router.prefetch(item.href)}
-        onFocus={() => router.prefetch(item.href)}
-        onClick={() => setMobileMenuOpen(false)}
-        className={`flex items-center gap-3 rounded-2xl px-3 lg:px-5 py-3 lg:py-4 text-sm lg:text-lg font-black transition-all ${
+        aria-current={isActive ? "page" : undefined}
+        onNavigate={(event) => {
+          event.preventDefault();
+          setMobileMenuOpen(false);
+          if (pending && target === item.href) return;
+          setTarget(item.href);
+          startNavigation(() => router.push(item.href));
+        }}
+        className={`flex items-center gap-3 rounded-2xl px-3 lg:px-5 py-3 lg:py-4 text-sm lg:text-lg font-black transition-colors ${
           isActive
             ? "bg-cyan-600 text-white shadow-lg"
             : "text-slate-600 hover:bg-slate-100"
         }`}
       >
-        <Icon className={`h-5 w-5 shrink-0 ${isActive ? "text-white" : "text-cyan-600"}`} />
+        {pending && target === item.href ? <Loader2 className="h-5 w-5 shrink-0 animate-spin" /> :
+          <Icon className={`h-5 w-5 shrink-0 ${isActive ? "text-white" : "text-cyan-600"}`} />}
         <div>
           <span className="block leading-tight">{item.label}</span>
           <span className={`block text-xs font-semibold ${isActive ? "text-cyan-100" : "text-slate-400"}`}>{item.desc}</span>
@@ -110,7 +114,7 @@ export function AdminShell({
       {/* Desktop Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col bg-white border-r-2 border-slate-200 shadow-sm lg:flex">
         <div className="p-6 border-b-2 border-slate-100">
-          <Link href="/admin" className="block">
+          <Link href="/admin" prefetch={false} className="block">
             <span className="text-2xl font-black text-slate-800">PrimeSec</span>
             <span className="block text-xs font-black uppercase tracking-widest text-cyan-600 mt-0.5">YÖNETİM PANELİ</span>
           </Link>
@@ -135,6 +139,14 @@ export function AdminShell({
 
       {/* Main area */}
       <div className="lg:pl-72">
+        {pending && (
+          <div role="status" className="fixed inset-x-0 top-0 z-50 flex justify-center pointer-events-none lg:left-72">
+            <span className="flex items-center gap-2 rounded-b-lg bg-cyan-800 px-4 py-2 text-sm font-semibold text-white shadow">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              {visibleNavItems.find(item => item.href === target)?.label} açılıyor…
+            </span>
+          </div>
+        )}
         {/* Top bar */}
         <div className="sticky top-0 z-30 border-b-2 border-slate-200 bg-white px-4 py-3 lg:px-8 shadow-sm">
           <div className="flex items-center justify-between">
@@ -149,20 +161,7 @@ export function AdminShell({
               <h1 className="hidden text-xl font-black text-slate-800 sm:block lg:text-2xl">PrimeSec Yönetim</h1>
             </div>
             <div className="flex items-center gap-2 sm:gap-3">
-              <div
-                className="flex h-10 items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-2.5 text-xs font-black text-amber-900 sm:px-3"
-                title={usdTryRate ? `TCMB satış kuru · ${usdTryRate.date}` : "Güncel TCMB kuru alınamadı"}
-              >
-                <DollarSign className="h-4 w-4 text-amber-600" />
-                {usdTryRate ? (
-                  <>
-                    <span>1 USD = ₺{usdTryRate.rate.toLocaleString("tr-TR", { minimumFractionDigits: 4, maximumFractionDigits: 4 })}</span>
-                    <span className="hidden text-[10px] text-amber-700 xl:inline">TCMB · {usdTryRate.date}</span>
-                  </>
-                ) : (
-                  <span>USD kuru alınamadı</span>
-                )}
-              </div>
+              {rateBadge}
               <p className="hidden text-sm font-bold text-slate-500 sm:block">{profile.full_name ?? "Yönetici"}</p>
             </div>
           </div>
@@ -195,7 +194,7 @@ export function AdminShell({
         )}
 
         {/* Content */}
-        <main className="px-4 py-6 lg:px-8 lg:py-8 w-full">
+        <main id="main-content" aria-busy={pending} className="px-4 py-6 lg:px-8 lg:py-8 w-full">
           {children}
         </main>
       </div>

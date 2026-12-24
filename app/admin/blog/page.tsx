@@ -80,7 +80,7 @@ export default async function BlogAdminPage() {
                   </div>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <Link
+                  <Link prefetch={false}
                     href={`/admin/blog/${post.id}/edit`}
                     className="inline-flex h-10 items-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-4 text-sm font-black text-slate-700 hover:bg-slate-50 hover:border-cyan-300 transition-colors"
                   >

@@ -10,9 +10,6 @@ export function AdminLayoutStyles() {
 
   return (
     <style dangerouslySetInnerHTML={{ __html: `
-      header, footer, .floating-contact-container {
-        display: none !important;
-      }
       body {
         padding-top: 0 !important;
         background-color: #f8fafc !important;

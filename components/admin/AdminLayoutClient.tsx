@@ -7,18 +7,14 @@ import type { AdminProfile } from "@/lib/admin/auth";
 export function AdminLayoutClient({
   children,
   profile,
-  usdTryRate,
+  rateBadge,
 }: {
   children: React.ReactNode;
   profile: AdminProfile | null;
-  usdTryRate: {
-    rate: number;
-    date: string;
-    source: "TCMB";
-  } | null;
+  rateBadge: React.ReactNode;
 }) {
   const pathname = usePathname();
 
   if (pathname === "/admin/login" || !profile) return children;
-  return <AdminShell profile={profile} usdTryRate={usdTryRate}>{children}</AdminShell>;
+  return <AdminShell profile={profile} rateBadge={rateBadge}>{children}</AdminShell>;
 }

@@ -84,7 +84,7 @@ export default async function LeadsPage() {
                     {date && <span className="text-xs text-slate-400 font-normal">{date}</span>}
                   </div>
                 </div>
-                <Link
+                <Link prefetch={false}
                   href={`/admin/leads/${lead.id}`}
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-5 text-sm font-black text-slate-700 hover:bg-slate-50 hover:border-cyan-300 transition-colors shrink-0"
                 >

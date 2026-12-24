@@ -8,27 +8,26 @@ export const dynamic = "force-dynamic";
 export default async function EmployeesPage() {
   const supabase = await createSupabaseServerClient();
 
-  // 1. Fetch all active employees
-  const { data: rawEmployees } = await supabase
+  const [staff, visits, orders] = await Promise.all([
+    supabase
     .from("employees")
     .select("*")
     .is("deleted_at", null)
-    .order("full_name", { ascending: true });
-
-  const employees = rawEmployees || [];
-
-  // 2. Fetch all active appointments with customer details
-  const { data: appointments } = await supabase
+    .order("full_name", { ascending: true }),
+    supabase
     .from("appointments")
     .select("*, customer:customer_id(name)")
     .is("deleted_at", null)
-    .order("appointment_date", { ascending: false });
-
-  // 3. Fetch all active service orders
-  const { data: serviceOrders } = await supabase
+    .order("appointment_date", { ascending: false }),
+    supabase
     .from("service_orders")
-    .select("*")
-    .is("deleted_at", null);
+    .select("appointment_id,status,labor_hours,grand_total,labor_cost,employee_cost")
+    .is("deleted_at", null),
+  ]);
+  if (staff.error || visits.error || orders.error) throw new Error("Personel verileri yüklenemedi.");
+  const employees = staff.data ?? [];
+  const appointments = visits.data ?? [];
+  const serviceOrders = orders.data ?? [];
 
   // Compute stats and attach appointments to each employee
   const employeesWithStats = employees.map((emp: any) => {
@@ -37,11 +36,11 @@ export default async function EmployeesPage() {
       (a: any) => a.employee_id === emp.id || a.assistant_employee_id === emp.id
     );
 
-    const appIds = empApps.map((a: any) => a.id);
+    const appIds = new Set(empApps.map((a: any) => a.id));
 
     // Filter service orders related to this employee's appointments
     const empOrders = (serviceOrders || []).filter(
-      (o: any) => o.appointment_id && appIds.includes(o.appointment_id)
+      (o: any) => o.appointment_id && appIds.has(o.appointment_id)
     );
 
     const completed = empOrders.filter((o: any) => o.status === "Tamamlandı");

@@ -3,7 +3,7 @@ import { LoginForm } from "@/components/admin/LoginForm";
 
 export default function AdminLoginPage() {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
+    <main id="main-content" className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
       <div className="w-full max-w-md">
         <div className="mb-6 text-center">
           <p className="text-xs font-extrabold uppercase tracking-[0.36em] text-primary-600">PrimeSec</p>

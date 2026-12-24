@@ -25,7 +25,7 @@ export default async function SeoPage({searchParams}:{searchParams:Promise<{page
         title="SEO merkezi"
         description="Başlık ve açıklamayı görmek için sayfa adresinin altındaki ayrıntıyı açın. Puan içerik kontrolü içindir, sıralamayı ölçmez."
         action={
-          <Link href="/admin/seo-settings/new" className="inline-flex h-11 items-center rounded-lg primesec-navy-action px-5 text-sm font-extrabold text-white">
+          <Link prefetch={false} href="/admin/seo-settings/new" className="inline-flex h-11 items-center rounded-lg primesec-navy-action px-5 text-sm font-extrabold text-white">
             Yeni SEO ayarı
           </Link>
         }
@@ -34,9 +34,9 @@ export default async function SeoPage({searchParams}:{searchParams:Promise<{page
       <form className="mb-4 flex flex-wrap items-center gap-3">
         <input className="rounded border p-2" name="q" placeholder="Ad, adres, XML veya manuel" defaultValue={q}/>
         <button className="rounded bg-cyan-700 p-2 text-white">Ara</button>
-        {current>1 && <Link href={href(current-1)}>Önceki</Link>}
+        {current>1 && <Link prefetch={false} href={href(current-1)}>Önceki</Link>}
         {current} / {pages} · {all.length} kayıt
-        {current<pages && <Link href={href(current+1)}>Sonraki</Link>}
+        {current<pages && <Link prefetch={false} href={href(current+1)}>Sonraki</Link>}
       </form>
       <div className="overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
@@ -90,7 +90,7 @@ export default async function SeoPage({searchParams}:{searchParams:Promise<{page
                       </td>
                       <td className="px-4 py-3 text-ink-muted">{row.updated_at ? new Date(row.updated_at).toLocaleDateString("tr-TR") : "-"}</td>
                       <td className="px-4 py-3 text-right">
-                        <Link href={row.editPath} className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-black text-ink hover:border-primary-400">
+                        <Link prefetch={false} href={row.editPath} className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-black text-ink hover:border-primary-400">
                           Düzenle
                         </Link>
                       </td>

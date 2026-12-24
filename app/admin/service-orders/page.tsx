@@ -209,7 +209,7 @@ export default async function ServiceOrdersPage({ searchParams }: { searchParams
               Filtrele
             </button>
             {(q || statusFilter || payStatusFilter) && (
-              <Link
+              <Link prefetch={false}
                 href="/admin/service-orders"
                 className="h-11 px-4 rounded-xl border-2 border-slate-200 hover:bg-slate-50 flex items-center justify-center text-xs font-black text-slate-500 shrink-0"
               >

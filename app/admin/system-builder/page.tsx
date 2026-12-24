@@ -78,7 +78,7 @@ export default async function SystemBuilderAdminPage({ searchParams }: { searchP
                   {description ? <p className="mt-4 line-clamp-2 min-h-10 text-sm leading-5 text-slate-500">{description}</p> : <p className="mt-4 min-h-10 text-sm text-slate-400">Açıklama eklenmemiş.</p>}
 
                   <div className="mt-5 flex items-center gap-2 border-t border-slate-100 pt-4">
-                    <Link href={`/admin/system-builder/${service.id}/edit`} className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-slate-200 bg-white text-sm font-black text-slate-700 transition hover:border-cyan-300 hover:text-cyan-700">
+                    <Link prefetch={false} href={`/admin/system-builder/${service.id}/edit`} className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border-2 border-slate-200 bg-white text-sm font-black text-slate-700 transition hover:border-cyan-300 hover:text-cyan-700">
                       <Edit className="h-4 w-4" /> Düzenle
                     </Link>
                     <form action={deleteResource.bind(null, resource.key, String(service.id))}>

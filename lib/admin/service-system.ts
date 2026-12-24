@@ -349,8 +349,6 @@ export async function getServiceDashboardStatsSequential() {
 // implementation paid one network round trip after another.
 export async function getServiceDashboardStats() {
   const supabase = await createSupabaseServerClient();
-  const usdTryRateData = await getUsdTryRate();
-  const usdTryRate = usdTryRateData?.rate ?? 34;
   const today = new Date();
   const todayStr = toTurkeyDateKey(today);
   const tomorrow = new Date(today);
@@ -367,16 +365,18 @@ export async function getServiceDashboardStats() {
   const weekStart = `${toDateKey(weekStartDay)}T00:00:00+03:00`;
   const nextWeekStart = `${toDateKey(nextWeekStartDay)}T00:00:00+03:00`;
 
-  const [todayRes, tomorrowRes, weeklyRes, totalOrdersRes, customersRes, activeOrdersRes, materialsRes] =
+  const [todayRes, tomorrowRes, weeklyRes, totalOrdersRes, customersRes, activeOrdersRes, materialsRes, usdTryRateData] =
     await Promise.all([
       supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('appointment_date', todayStr).is('deleted_at', null),
       supabase.from('appointments').select('id', { count: 'exact', head: true }).eq('appointment_date', toTurkeyDateKey(tomorrow)).is('deleted_at', null),
       supabase.from('service_orders').select('id', { count: 'exact', head: true }).eq('status', 'Tamamlandı').gte('finished_at', weekStart).lt('finished_at', nextWeekStart).is('deleted_at', null),
       supabase.from('service_orders').select('id', { count: 'exact', head: true }).is('deleted_at', null),
       supabase.from('customers').select('id', { count: 'exact', head: true }).is('deleted_at', null),
-      supabase.from('service_orders').select('grand_total, paid_amount, total_cost, net_profit, labor_price_currency').is('deleted_at', null),
-      supabase.from('materials').select('stock_quantity, min_stock_level').eq('is_active', true).is('deleted_at', null),
+      supabase.from('service_orders').select('id, order_number, created_at, grand_total, paid_amount, total_cost, net_profit, labor_price_currency, customer:customer_id(id, name, phone)').is('deleted_at', null).order('created_at',{ascending:false}),
+      supabase.from('materials').select('id, name, stock_quantity, min_stock_level, brand').eq('is_active', true).is('deleted_at', null),
+      getUsdTryRate(),
     ]);
+  const usdTryRate = usdTryRateData?.rate ?? 34;
 
   const queryError = [
     todayRes,
@@ -421,6 +421,8 @@ export async function getServiceDashboardStats() {
   ).length;
 
   return {
+    orders: activeOrdersRes.data ?? [],
+    materials: materialsRes.data ?? [],
     todayAppointments: todayRes.count ?? 0,
     tomorrowAppointments: tomorrowRes.count ?? 0,
     weeklyCompleted: weeklyRes.count ?? 0,

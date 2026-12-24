@@ -47,6 +47,7 @@ assert.equal(slug.slugify("TEKNİM"),slug.slugify("Teknim"));
 assert.deepEqual(slug.catalogBrands(["ttec","TTEC",""]),["ttec"]);
 const catalog=Array.from({length:1207},(_,i)=>i);
 assert.deepEqual(await pages.readPages((a,b)=>({data:catalog.slice(a,b+1),error:null})),catalog);
+assert.deepEqual(await pages.readPages((a,b)=>({data:catalog.slice(a,Math.min(b+1,a+200)),count:catalog.length,error:null}),500),catalog);
 const tables={products:[],categories:[],blog_posts:[],references:[],brands:[],oksid_urunler:[
   {id:"xml",slug:"orijinal-adres",stok_kodu:"XML1",urun_adi:"Önceki",is_active:false}
 ],materials:[]};

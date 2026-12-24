@@ -57,7 +57,7 @@ export function ServiceOrdersListClient({ orders: initialOrders }: { orders: Ord
         <p className="mt-2 text-sm font-semibold text-slate-400">
           Kriterlerinize uygun bir iş emri bulunamadı. Yeni bir randevu oluşturup iş emri başlatabilirsiniz.
         </p>
-        <Link
+        <Link prefetch={false}
           href="/admin/calendar"
           className="mt-5 inline-flex h-11 items-center gap-2 rounded-xl bg-cyan-600 text-white px-5 text-sm font-black hover:bg-cyan-700 transition-colors"
         >
@@ -106,7 +106,7 @@ export function ServiceOrdersListClient({ orders: initialOrders }: { orders: Ord
                       </span>
                     </td>
                     <td className="p-4">
-                      <Link href={`/admin/customers/${o.customer?.id}`} className="font-extrabold text-slate-800 hover:text-cyan-600 block transition-colors">
+                      <Link prefetch={false} href={`/admin/customers/${o.customer?.id}`} className="font-extrabold text-slate-800 hover:text-cyan-600 block transition-colors">
                         {o.customer?.name}
                       </Link>
                       <span className="block text-[10px] text-slate-400 mt-0.5">{o.customer?.phone}</span>
@@ -154,7 +154,7 @@ export function ServiceOrdersListClient({ orders: initialOrders }: { orders: Ord
                     </td>
                     <td className="p-4 text-right">
                       <div className="inline-flex items-center gap-1">
-                        <Link
+                        <Link prefetch={false}
                           href={`/admin/service-orders/${o.id}`}
                           className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                           title="Düzenle / Yönet"

@@ -149,12 +149,12 @@ export function AccountingClient({ orders: initialOrders, customers, payments, u
                 return (
                   <tr key={row.id} className={`hover:bg-slate-50 transition-colors ${isLoading ? "opacity-50" : ""}`}>
                     <td className="p-4">
-                      <Link className="font-black text-cyan-700 hover:underline" href={`/admin/service-orders/${row.id}`}>
+                      <Link prefetch={false} className="font-black text-cyan-700 hover:underline" href={`/admin/service-orders/${row.id}`}>
                         {row.order_number}
                       </Link>
                     </td>
                     <td className="p-4 font-semibold">
-                      <Link href={`/admin/customers/${row.customer?.id}`} className="hover:text-cyan-600 transition-colors">
+                      <Link prefetch={false} href={`/admin/customers/${row.customer?.id}`} className="hover:text-cyan-600 transition-colors">
                         {row.customer?.name || "-"}
                       </Link>
                     </td>
@@ -192,7 +192,7 @@ export function AccountingClient({ orders: initialOrders, customers, payments, u
                     <td className="p-4 text-right">
                       <div className="inline-flex items-center gap-1">
                         {/* Detay */}
-                        <Link
+                        <Link prefetch={false}
                           href={`/admin/service-orders/${row.id}`}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
                           title="Düzenle / Detay"

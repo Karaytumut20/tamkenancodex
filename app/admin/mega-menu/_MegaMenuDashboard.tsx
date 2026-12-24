@@ -241,7 +241,7 @@ export function MegaMenuDashboard({ initialSections }: Props) {
             </div>
 
             <div className="mt-6 flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
-              <Link
+              <Link prefetch={false}
                 href={`/admin/mega-menu/${section.menu_key}`}
                 className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-slate-50 hover:bg-cyan-50 px-4 text-xs font-black text-cyan-600 hover:text-cyan-700 transition-colors w-full justify-center border border-slate-100 hover:border-cyan-200"
               >

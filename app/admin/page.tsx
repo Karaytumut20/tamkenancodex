@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { 
-  ArrowRight, 
-  Calendar, 
-  Users, 
-  Wrench, 
-  AlertTriangle, 
-  Clock, 
+import {
+  ArrowRight,
+  Calendar,
+  Users,
+  Wrench,
+  AlertTriangle,
+  Clock,
   UserPlus,
   History,
   MessageCircle,
@@ -31,71 +31,26 @@ export const dynamic = "force-dynamic";
 
 export default async function AdminDashboardPage() {
   const supabase = await createSupabaseServerClient();
-  const latestLeadsPromise = getLatestLeads();
-  
-  // Fetch service tracking stats
-  let serviceStats = {
-    todayAppointments: 0,
-    tomorrowAppointments: 0,
-    weeklyCompleted: 0,
-    totalOrders: 0,
-    collectionPending: 0,
-    totalCustomers: 0,
-    monthlyCiro: 0,
-    monthlyCost: 0,
-    monthlyProfit: 0,
-    trySales: 0,
-    tryCollected: 0,
-    tryReceivable: 0,
-    tryCost: 0,
-    usdSales: 0,
-    usdCollected: 0,
-    usdReceivable: 0,
-    usdCost: 0,
-    usdTryRate: 34,
-    usdTryRateDate: null as string | null,
-    lowStockCount: 0,
-  };
-  
-  let upcomingAppointments: any[] = [];
-  let todayProgram: any[] = [];
-  let delayedJobs: any[] = [];
-  let unpaidCustomers: any[] = [];
-  let lowStockAlerts: any[] = [];
-  let recentCustomers: any[] = [];
-  let recentLogs: any[] = [];
-  let allCustomers: any[] = [];
-  let allEmployees: any[] = [];
-  let financialOrders: any[] = [];
-  let financialPayments: any[] = [];
 
   const todayStr = toTurkeyDateKey();
-
-  try {
-    serviceStats = await getServiceDashboardStats();
-    
-    // 1. Get upcoming appointments (excluding today)
-    const { data: upcoming } = await supabase
+  const [latestLeads, serviceStats, upcomingResult, todayResult, delayedResult, recCustomersResult, logsResult, custsResult, empsResult, paymentRowsResult] = await Promise.all([
+    getLatestLeads(),
+    getServiceDashboardStats(),
+    supabase
       .from("appointments")
       .select("id, appointment_date, start_time, service_type, priority, status, customer:customer_id(name)")
       .gt("appointment_date", todayStr)
       .is("deleted_at", null)
       .order("appointment_date", { ascending: true })
       .order("start_time", { ascending: true })
-      .limit(5);
-    if (upcoming) upcomingAppointments = upcoming;
-
-    // 2. Get today's program
-    const { data: today } = await supabase
+      .limit(5),
+    supabase
       .from("appointments")
       .select("id, appointment_date, start_time, end_time, service_type, status, priority, customer:customer_id(name)")
       .eq("appointment_date", todayStr)
       .is("deleted_at", null)
-      .order("start_time", { ascending: true });
-    if (today) todayProgram = today;
-
-    // 3. Get delayed/overdue jobs (appointments past date and not completed/cancelled)
-    const { data: delayed } = await supabase
+      .order("start_time", { ascending: true }),
+    supabase
       .from("appointments")
       .select("id, appointment_date, start_time, service_type, status, customer:customer_id(name)")
       .lt("appointment_date", todayStr)
@@ -103,94 +58,67 @@ export default async function AdminDashboardPage() {
       .neq("status", "İşlem Tamamlandı")
       .neq("status", "İptal Edildi")
       .neq("status", "Tahsilat Bekleniyor")
-      .order("appointment_date", { ascending: true });
-    if (delayed) delayedJobs = delayed;
-
-    // 4. Get collection pending customers
-    const [{ data: unpaidOrders }, { data: paymentRows }] = await Promise.all([
-      supabase
-        .from("service_orders")
-        .select("id, order_number, created_at, grand_total, paid_amount, total_cost, labor_price_currency, customer:customer_id(id, name, phone)")
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false }),
-      supabase
-        .from("payments")
-        .select("service_order_id, payment_date, amount, currency")
-        .order("payment_date", { ascending: false })
-        .limit(5000),
-    ]);
-
-    financialOrders = unpaidOrders || [];
-    financialPayments = paymentRows || [];
-    
-    if (unpaidOrders) {
-      // Aggregate unpaid by customer to get top debtor customers (Consolidated in TRY)
-      const debtorsMap: { [key: string]: any } = {};
-      unpaidOrders.forEach((o) => {
-        const remaining = Number(o.grand_total) - Number(o.paid_amount);
-        const currency = o.labor_price_currency || 'TRY';
-        const remainingTRY = currency === 'USD' ? remaining * serviceStats.usdTryRate : remaining;
-
-        if (remainingTRY > 0.01 && o.customer) {
-          const cust = (Array.isArray(o.customer) ? o.customer[0] : o.customer) as any;
-          if (cust && cust.id) {
-            const cid = cust.id;
-            if (!debtorsMap[cid]) {
-              debtorsMap[cid] = {
-                name: cust.name,
-                phone: cust.phone,
-                remaining: 0,
-              };
-            }
-            debtorsMap[cid].remaining += remainingTRY;
-          }
-        }
-      });
-      unpaidCustomers = Object.values(debtorsMap)
-        .sort((a, b) => b.remaining - a.remaining)
-        .slice(0, 5);
-    }
-
-    // 5. Get low stock materials
-    const { data: mats } = await supabase
-      .from("materials")
-      .select("id, name, stock_quantity, min_stock_level, brand")
-      .eq("is_active", true)
-      .is("deleted_at", null);
-
-    if (mats) {
-      lowStockAlerts = mats.filter(m => isCriticalStock(m.stock_quantity)).slice(0, 5);
-    }
-
-    // 6. Get recently added customers
-    const { data: recCustomers } = await supabase
+      .order("appointment_date", { ascending: true }),
+    supabase
       .from("customers")
       .select("id, name, phone, type, created_at")
       .is("deleted_at", null)
       .order("created_at", { ascending: false })
-      .limit(5);
-    if (recCustomers) recentCustomers = recCustomers;
-
-    // 7. Get recent activity logs
-    const { data: logs } = await supabase
+      .limit(5),
+    supabase
       .from("activity_logs")
       .select("id, user_fullname, action_type, target_table, created_at")
       .order("created_at", { ascending: false })
-      .limit(5);
-    if (logs) recentLogs = logs;
+      .limit(5),
+    supabase.from("customers").select("id, name, phone, address, city, district").is("deleted_at", null).order("name"),
+    supabase.from("employees").select("id, full_name").eq("is_active", true).order("full_name"),
+    supabase
+      .from("payments")
+      .select("service_order_id, payment_date, amount, currency")
+      .order("payment_date", { ascending: false })
+      .limit(5000),
+  ]);
+  const failed = [upcomingResult, todayResult, delayedResult, recCustomersResult, logsResult, custsResult, empsResult, paymentRowsResult].find(result => result.error);
+  if (failed?.error) throw new Error("Panel verileri yüklenemedi.");
+  const upcomingAppointments = upcomingResult.data ?? [];
+  const todayProgram = todayResult.data ?? [];
+  const delayedJobs = delayedResult.data ?? [];
+  const recentCustomers = recCustomersResult.data ?? [];
+  const recentLogs = logsResult.data ?? [];
+  const allCustomers = custsResult.data ?? [];
+  const allEmployees = empsResult.data ?? [];
+  const unpaidOrders = serviceStats.orders;
+  const financialOrders = unpaidOrders;
+  const financialPayments = paymentRowsResult.data ?? [];
+  const lowStockAlerts = serviceStats.materials.filter(m => isCriticalStock(m.stock_quantity)).slice(0, 5);
+  let unpaidCustomers: any[] = [];
+  if (unpaidOrders) {
+    // Aggregate unpaid by customer to get top debtor customers (Consolidated in TRY)
+    const debtorsMap: { [key: string]: any } = {};
+    unpaidOrders.forEach((o) => {
+      const remaining = Number(o.grand_total) - Number(o.paid_amount);
+      const currency = o.labor_price_currency || 'TRY';
+      const remainingTRY = currency === 'USD' ? remaining * serviceStats.usdTryRate : remaining;
 
-    // 8. Get all customers and employees for modals
-    const { data: custs } = await supabase.from("customers").select("id, name, phone, address, city, district").is("deleted_at", null).order("name");
-    if (custs) allCustomers = custs;
-
-    const { data: emps } = await supabase.from("employees").select("id, full_name").eq("is_active", true).order("full_name");
-    if (emps) allEmployees = emps;
-
-  } catch (err) {
-    console.error("Failed to load service tracking stats on dashboard:", err);
+      if (remainingTRY > 0.01 && o.customer) {
+        const cust = (Array.isArray(o.customer) ? o.customer[0] : o.customer) as any;
+        if (cust && cust.id) {
+          const cid = cust.id;
+          if (!debtorsMap[cid]) {
+            debtorsMap[cid] = {
+              name: cust.name,
+              phone: cust.phone,
+              remaining: 0,
+            };
+          }
+          debtorsMap[cid].remaining += remainingTRY;
+        }
+      }
+    });
+    unpaidCustomers = Object.values(debtorsMap)
+      .sort((a, b) => b.remaining - a.remaining)
+      .slice(0, 5);
   }
-
-  const latestLeads = await latestLeadsPromise;
 
   const actions = [
     {
@@ -286,7 +214,7 @@ export default async function AdminDashboardPage() {
                 Deponuzda limitlerin altına düşmüş <span className="font-black text-amber-900">{serviceStats.lowStockCount} farklı malzeme</span> bulunuyor.
               </p>
             </div>
-            <Link
+            <Link prefetch={false}
               href="/admin/stocks"
               className="ml-auto inline-flex h-9 items-center justify-center rounded-lg bg-amber-600 px-4 text-xs font-bold text-white hover:bg-amber-700 transition-colors shrink-0"
             >
@@ -372,7 +300,7 @@ export default async function AdminDashboardPage() {
             <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
               <MessageCircle className="h-5 w-5 text-cyan-600" /> Son Gelen Web İletişim Mesajları
             </h3>
-            <Link href="/admin/leads" className="text-xs font-black text-cyan-600 hover:text-cyan-700">Tüm Mesajlar →</Link>
+            <Link prefetch={false} href="/admin/leads" className="text-xs font-black text-cyan-600 hover:text-cyan-700">Tüm Mesajlar →</Link>
           </div>
           <AdminTable
             resource={{ ...adminResources.leads, canCreate: false, canEdit: true, canDelete: false }}

@@ -53,7 +53,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
         </form>
 
         <div className="flex gap-2 bg-slate-100 p-1.5 rounded-xl">
-          <Link
+          <Link prefetch={false}
             href={`/admin/customers${q ? `?q=${q}` : ""}`}
             className={`h-9 px-4 rounded-lg text-xs font-black transition-colors flex items-center ${
               !typeFilter ? "bg-white text-cyan-600 shadow-sm" : "text-slate-600 hover:text-slate-800"
@@ -61,7 +61,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
           >
             Tümü
           </Link>
-          <Link
+          <Link prefetch={false}
             href={`/admin/customers?type=bireysel${q ? `&q=${q}` : ""}`}
             className={`h-9 px-4 rounded-lg text-xs font-black transition-colors flex items-center gap-1.5 ${
               typeFilter === "bireysel" ? "bg-white text-cyan-600 shadow-sm" : "text-slate-600 hover:text-slate-800"
@@ -69,7 +69,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
           >
             <User className="h-3.5 w-3.5" /> Bireysel
           </Link>
-          <Link
+          <Link prefetch={false}
             href={`/admin/customers?type=kurumsal${q ? `&q=${q}` : ""}`}
             className={`h-9 px-4 rounded-lg text-xs font-black transition-colors flex items-center gap-1.5 ${
               typeFilter === "kurumsal" ? "bg-white text-cyan-600 shadow-sm" : "text-slate-600 hover:text-slate-800"
@@ -93,7 +93,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Se
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {customers.map((c) => (
-            <Link
+            <Link prefetch={false}
               key={c.id}
               href={`/admin/customers/${c.id}`}
               className="group block rounded-2xl border-2 border-slate-200 bg-white p-5 shadow-sm hover:border-cyan-400 hover:shadow-md transition-all relative overflow-hidden"

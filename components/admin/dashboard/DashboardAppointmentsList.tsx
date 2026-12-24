@@ -99,7 +99,7 @@ export function UpcomingAppointmentsList({
           <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
             <Calendar className="h-5 w-5 text-cyan-600" /> Yaklaşan Randevular
           </h3>
-          <Link href="/admin/calendar" className="text-xs font-black text-cyan-600 hover:text-cyan-700">Takvim →</Link>
+          <Link prefetch={false} href="/admin/calendar" className="text-xs font-black text-cyan-600 hover:text-cyan-700">Takvim →</Link>
         </div>
 
         {upcomingAppointments.length === 0 ? (

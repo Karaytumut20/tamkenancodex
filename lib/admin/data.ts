@@ -313,8 +313,8 @@ async function getProductSeoRows():Promise<SeoOverviewRow[]> {
       .select("id,slug,title,sku,short_description,is_active,meta_title,meta_description,robots_index,focus_keyword,image_alt,updated_at,technical_attributes,side_attributes,categories(name)")
       .is("archived_at",null).order("id").range(from,to)),
     readPages((from,to)=>db.from("oksid_urunler")
-      .select("id,slug,urun_adi,stok_kodu,kategori_ana,kategori_alt,is_active,short_description,updated_at,technical_attributes,side_attributes,custom_attributes,ozellikler,show_specs")
-      .is("archived_at",null).order("id").range(from,to))
+      .select("id,slug,urun_adi,stok_kodu,kategori_ana,kategori_alt,is_active,short_description,updated_at,technical_attributes,side_attributes,custom_attributes,ozellikler,show_specs", {count:"exact"})
+      .is("archived_at",null).order("id").range(from,to), 500)
   ]);
   function format(row:any, imported:boolean):SeoOverviewRow {
     const product = imported ? normalizeOksidRow(row) : {

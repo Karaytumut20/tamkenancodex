@@ -28,7 +28,7 @@ export function DashboardStocksList({
         <h3 className="text-lg font-black text-slate-800 flex items-center gap-2">
           <Package className="h-5 w-5 text-amber-500" /> Düşük Stok Uyarıları
         </h3>
-        <Link href="/admin/stocks" className="text-xs font-black text-amber-600 hover:text-amber-700">Depo →</Link>
+        <Link prefetch={false} href="/admin/stocks" className="text-xs font-black text-amber-600 hover:text-amber-700">Depo →</Link>
       </div>
 
       {lowStockAlerts.length === 0 ? (
