@@ -29,6 +29,7 @@ import {
   Building2,
 } from "lucide-react";
 import { signOutAdmin } from "@/lib/admin/actions";
+import { SlowNavigation } from "./SlowNavigation";
 import type { AdminProfile } from "@/lib/admin/auth";
 
 const navItems = [
@@ -89,6 +90,7 @@ export function AdminShell({
           event.preventDefault();
           setMobileMenuOpen(false);
           if (pending && target === item.href) return;
+          if (window.scrollY > 0) window.scrollTo({ top: 0, behavior: "instant" });
           setTarget(item.href);
           startNavigation(() => router.push(item.href));
         }}
@@ -140,11 +142,12 @@ export function AdminShell({
       {/* Main area */}
       <div className="lg:pl-72">
         {pending && (
-          <div role="status" className="fixed inset-x-0 top-0 z-50 flex justify-center pointer-events-none lg:left-72">
+          <div role="status" className="fixed inset-x-0 top-0 z-50 flex flex-wrap justify-center pointer-events-none lg:left-72">
             <span className="flex items-center gap-2 rounded-b-lg bg-cyan-800 px-4 py-2 text-sm font-semibold text-white shadow">
               <Loader2 className="h-4 w-4 animate-spin" />
               {visibleNavItems.find(item => item.href === target)?.label} açılıyor…
             </span>
+            <SlowNavigation key={target} href={target} />
           </div>
         )}
         {/* Top bar */}

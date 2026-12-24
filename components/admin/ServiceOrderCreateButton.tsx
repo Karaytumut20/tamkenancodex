@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Plus, X } from "lucide-react";
-import { NewOrderClient } from "@/app/admin/service-orders/new/NewOrderClient";
+import dynamic from "next/dynamic";
+
+const NewOrderClient = dynamic(() => import("@/app/admin/service-orders/new/NewOrderClient").then(m => m.NewOrderClient), {
+  loading: () => <p role="status" className="p-6 font-semibold">İş emri formu yükleniyor…</p>,
+});
 
 export function ServiceOrderCreateButton({
   customers,

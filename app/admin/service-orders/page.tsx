@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { Search, CheckCircle2, AlertTriangle, Clock } from "lucide-react";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -10,6 +11,34 @@ import { getUsdTryRate } from "@/lib/admin/exchange-rate";
 export const dynamic = "force-dynamic";
 
 type SearchParams = Promise<{ q?: string; status?: string; pay_status?: string }>;
+
+async function OrderAction() {
+  const supabase = await createSupabaseServerClient();
+  const [
+    customers,
+    materials,
+    usdTryRate,
+  ] = await Promise.all([
+    supabase.from("customers").select("id, name, phone").is("deleted_at", null).order("name"),
+    supabase
+      .from("materials")
+      .select("id, name, stock_quantity, selling_price")
+      .is("deleted_at", null)
+      .eq("is_active", true)
+      .order("name"),
+    getUsdTryRate(),
+  ]);
+  if (customers.error || materials.error) {
+    return <Link prefetch={false} href="/admin/service-orders/new" className="font-semibold underline">Yeni iş emri sayfasını aç</Link>;
+  }
+  return (
+    <ServiceOrderCreateButton
+      customers={customers.data || []}
+      materials={materials.data || []}
+      usdTryRate={usdTryRate?.rate ?? null}
+    />
+  );
+}
 
 export default async function ServiceOrdersPage({ searchParams }: { searchParams: SearchParams }) {
   const supabase = await createSupabaseServerClient();
@@ -34,22 +63,8 @@ export default async function ServiceOrdersPage({ searchParams }: { searchParams
     query = query.eq("status", statusFilter);
   }
 
-  const [
-    { data: rawOrders },
-    { data: quickCustomers },
-    { data: quickMaterials },
-    usdTryRate,
-  ] = await Promise.all([
-    query,
-    supabase.from("customers").select("id, name, phone").is("deleted_at", null).order("name"),
-    supabase
-      .from("materials")
-      .select("id, name, stock_quantity, selling_price")
-      .is("deleted_at", null)
-      .eq("is_active", true)
-      .order("name"),
-    getUsdTryRate(),
-  ]);
+  const { data: rawOrders, error } = await query;
+  if (error) throw new Error("İş emirleri yüklenemedi.");
   let orders = rawOrders || [];
 
   // Client-side text search
@@ -103,11 +118,9 @@ export default async function ServiceOrdersPage({ searchParams }: { searchParams
         title="🛠️ İş Emirleri & Servis Takibi"
         description="Müşteri şikayetleri, kullanılan malzemeler, işçilik maliyeti ve tahsilat takibini yapın."
         action={
-          <ServiceOrderCreateButton
-            customers={quickCustomers || []}
-            materials={quickMaterials || []}
-            usdTryRate={usdTryRate?.rate ?? null}
-          />
+          <Suspense fallback={<span role="status" className="text-sm text-slate-600">Yeni iş emri formu hazırlanıyor…</span>}>
+            <OrderAction />
+          </Suspense>
         }
       />
 
