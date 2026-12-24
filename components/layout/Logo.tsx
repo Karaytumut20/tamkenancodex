@@ -4,13 +4,13 @@ import { ShieldCheck } from "lucide-react";
 export function Logo({ dark = true, isHeader = false }: { dark?: boolean; isHeader?: boolean }) {
   if (isHeader) {
     return (
-      <Link href="/" className="flex items-center">
+      <Link href="/" aria-label="PrimeSec Teknoloji" className="flex items-center">
         <span className="leading-none">
           <span
             style={{ fontFamily: "'Monoton', cursive" }}
-            className={`block text-[28px] tracking-widest uppercase ${dark ? "text-white" : "text-ink"}`}
+            className={`block text-[28px] tracking-widest ${dark ? "text-white" : "text-ink"}`}
           >
-            PrimeSec
+            PRIMESEC
           </span>
           <span className={`block text-[11px] font-extrabold tracking-[0.55em] mt-1 ${dark ? "text-primary-300" : "text-primary-600"}`}>
             TEKNOLOJİ
