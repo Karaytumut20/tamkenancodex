@@ -12,6 +12,5 @@ jobs:
     steps:
       - name: Supabase API'sine İstek At
         run: |
-          curl -X GET "https://jcyovjvpjopgerterjxq.supabase.co/rest/v1/pages?select=*&limit=1" \
-          -H "apikey: ${{ secrets.SUPABASE_ANON_KEY }}" \
-          -H "Authorization: Bearer ${{ secrets.SUPABASE_ANON_KEY }}"
+          curl --fail --silent --show-error --max-time 30 "https://jznqdgxipfcojjasrueh.supabase.co/rest/v1/pages?select=id&limit=1" \
+            -H "apikey: sb_publishable_c3UA5hX1-x7-BjKlD-SZUA_WQwDaUrt" -o /dev/null

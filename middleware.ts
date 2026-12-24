@@ -126,7 +126,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  regions: ["syd1"],
+  regions: ["fra1"],
   matcher: ["/admin/:path*", "/api/admin/:path*"],
 };
 
