@@ -1,5 +1,7 @@
 "use client";
 
+import { useFormStatus } from "react-dom";
+import { ContentAssistant } from "./ContentAssistant";
 import React, { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import {
@@ -462,6 +464,8 @@ function isSimpleField(field: AdminField, resourceKey: string): boolean {
       "categories_list",
       "brand_id",
       "sku",
+      "usage_areas",
+      "short_description",
       "warranty_months",
       "image_url",
       "is_active",
@@ -475,6 +479,7 @@ function isSimpleField(field: AdminField, resourceKey: string): boolean {
     return [
       "urun_adi",
       "stok_kodu",
+      "short_description",
       "side_attributes",
       "technical_attributes",
       "is_active",
@@ -547,6 +552,7 @@ function getValue(row: Record<string, unknown> | null, field: AdminField) {
     return "";
   }
   if (field.type === "json") {
+    if (field.name === "json_ld") return typeof value === "string" ? value : JSON.stringify(value, null, 2);
     if (field.name === "value" && typeof value === "object" && value && "value" in value) {
       return String((value as { value?: unknown }).value ?? "");
     }
@@ -570,7 +576,7 @@ function getValue(row: Record<string, unknown> | null, field: AdminField) {
         .join("\n");
     }
     if (typeof value === "object" && value && "text" in value) return String((value as { text?: unknown }).text ?? "");
-    return "";
+    return typeof value === "object" ? JSON.stringify(value) : String(value);
   }
   if (field.type === "custom_list") {
     if (Array.isArray(value)) {
@@ -729,6 +735,8 @@ function ProductCategoriesField({
       values.add(rawValue);
     }
 
+    const primary = (field.options as ProductCategoryOption[] | undefined)?.find(option=>option.id && option.id===row?.category_id);
+    if (primary) values.add(primary.value);
     if (Array.isArray(row?.tags)) {
       row.tags.forEach((tag) => {
         if (typeof tag === "string" && field.options?.some((option) => option.value === tag)) {
@@ -1178,7 +1186,7 @@ function Field({ field, row }: { field: AdminField; row: Record<string, unknown>
   const requiredMark = field.required ? <span className="text-red-500 font-bold"> *</span> : null;
   const defaultChecked = row
     ? Boolean(row[field.name])
-    : field.name === "is_active" || field.name === "sitemap_include" || field.name === "lazy_load";
+    : field.defaultValue === false ? false : field.name === "is_active" || field.name === "sitemap_include" || field.name === "lazy_load";
 
   if (field.name === "categories_list" && field.type === "checkboxes") {
     return <ProductCategoriesField field={field} row={row} />;
@@ -1272,7 +1280,7 @@ function Field({ field, row }: { field: AdminField; row: Record<string, unknown>
 
   if (field.type === "select") {
     const defaultValue = !row && field.name === "status"
-      ? "published"
+      ? String(field.defaultValue ?? "published")
       : getValue(row, field);
 
     return (
@@ -1309,6 +1317,9 @@ function Field({ field, row }: { field: AdminField; row: Record<string, unknown>
     <label className="block">
       <span className="text-base font-black text-slate-700">{field.label}{requiredMark}</span>
       <input
+        min={field.name === "warranty_months" ? 0 : undefined}
+        max={field.name === "warranty_months" ? 2147483647 : undefined}
+        readOnly={field.name === "stok_kodu"}
         type={field.type === "number" ? "number" : field.type === "datetime" ? "datetime-local" : "text"}
         name={field.name}
         defaultValue={getValue(row, field)}
@@ -1363,6 +1374,7 @@ export function ResourceFormClient({
   const [showDetailFields, setShowDetailFields] = useState(hasDetailValues);
 
   const allFields = resource.fields.map((field) => {
+    if (isProduct && !row && field.name === "is_active") return {...field,defaultValue:false};
     if (field.optionSource === "menuParents") {
       return { ...field, options: menuParentOptions };
     }
@@ -1382,30 +1394,25 @@ export function ResourceFormClient({
     return isSimpleField(f, resource.key);
   });
   
-  const advancedFields = allFields.filter((f) => !isSimpleField(f, resource.key));
+  const advancedFields = allFields.filter((f) => !isSimpleField(f, resource.key) && !(isProduct && productDetailFields.includes(f.name)));
 
   const slug = row?.slug ? String(row.slug) : null;
   const previewHref = slug
     ? resource.key === "blog" ? `/blog/${slug}`
-    : resource.key === "products" ? `/urunler/${slug}`
+    : resource.key === "projects" ? `/projeler/${slug}`
+    : resource.key === "products" || resource.key === "oksidProducts" ? `/urunler/${slug}`
     : `/${slug}`
     : null;
 
   return (
     <form action={saveResource.bind(null, resource.key, row?.id ? String(row.id) : null)} className="space-y-5">
 
-      {/* Hidden inputs for all advanced fields so they preserve their values */}
-      {advancedFields.map((field) => {
-        if (showAdvanced) return null; // will be rendered as visible inputs instead
-        const defaultChecked = row
-          ? Boolean(row[field.name])
-          : field.name === "is_active" || field.name === "sitemap_include" || field.name === "lazy_load";
-        if (field.type === "boolean") {
-          return defaultChecked ? <input key={field.name} type="hidden" name={field.name} value="on" /> : null;
-        }
-        return <input key={field.name} type="hidden" name={field.name} value={getValue(row, field)} />;
-      })}
-
+      {["blog", "products", "oksidProducts"].includes(resource.key) && (
+        <ContentAssistant kind={resource.key} wasPublished={Boolean(row?.is_active)} recordId={String(row?.id || "")} currentSlug={slug || ""} categories={productCategoryOptions.map(o=>o.label)} category={String(row?.kategori_alt || row?.kategori_ana || "")} />
+      )}
+      {resource.key === "projects" && (
+        <p className="rounded-xl bg-cyan-50 p-4">İlçe, ihtiyaç, uygulama ve test sonucunu yazın. Yalnızca izinli görseller ekleyin. Tam adres, yüz, plaka, kamera erişim bilgisi ve güvenlik planı paylaşmayın. Yayında durumunu seçtiğinizde proje referanslara eklenir.</p>
+      )}
       {/* Simple fields */}
       <section className="rounded-xl border-2 border-slate-200 bg-white p-5 shadow-sm">
         <div className="grid gap-5 md:grid-cols-2">
@@ -1431,8 +1438,8 @@ export function ResourceFormClient({
               Ürün iç detay sayfasına bilgi eklemek istiyor musunuz?
             </span>
           </label>
-          {showDetailFields && (
-            <div className="pt-4 border-t border-slate-100 space-y-6">
+          {(
+            <div hidden={!showDetailFields} className="pt-4 border-t border-slate-100 space-y-6">
               {/* Bölüm 1: Genel Detaylar */}
               {allFields.some((f) => f.name === "long_description") && (
                 <div className="p-4 rounded-xl border border-slate-200 bg-slate-50/50 space-y-4">
@@ -1519,13 +1526,13 @@ export function ResourceFormClient({
       )}
 
       {/* Advanced fields */}
-      {showAdvanced && advancedFields.length > 0 && (
-        <section className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-5">
+      {advancedFields.length > 0 && (
+        <section hidden={!showAdvanced} className="rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-5">
           <p className="text-xs font-bold text-slate-400 uppercase mb-4">Teknik / Gelişmiş Alanlar</p>
           <div className="grid gap-5 md:grid-cols-2">
             {advancedFields.map((field) => (
               <div key={field.name} className={field.type === "textarea" || field.type === "json" ? "md:col-span-2" : ""}>
-                <Field field={field} row={row} />
+                <Field field={{...field, required: false}} row={row} />
               </div>
             ))}
           </div>
@@ -1534,15 +1541,20 @@ export function ResourceFormClient({
 
       {/* Save bar */}
       <div className="sticky bottom-4 z-10 flex flex-col gap-3 rounded-xl border-2 border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur sm:flex-row sm:items-center sm:justify-end">
-        {previewHref && resource.key !== "brands" && (
+        {previewHref && row?.is_active !== false && row?.status !== "draft" && resource.key !== "brands" && (
           <Link href={previewHref} target="_blank" className="inline-flex h-12 items-center justify-center rounded-xl border-2 border-slate-200 px-5 text-sm font-bold text-slate-600 hover:bg-slate-50 w-full sm:w-auto">
             <Eye className="mr-2 h-4 w-4" /> Önizle
           </Link>
         )}
-        <button type="submit" className="inline-flex h-12 items-center justify-center rounded-xl bg-cyan-600 border-2 border-cyan-700 px-8 text-sm font-black text-white hover:bg-cyan-700 transition-all w-full sm:w-auto">
-          💾 Kaydet
-        </button>
+        <SaveButton />
       </div>
     </form>
   );
+}
+
+function SaveButton() {
+  const { pending } = useFormStatus();
+  return <button type="submit" disabled={pending} className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-cyan-700 px-8 text-sm font-black text-white disabled:opacity-50 sm:w-auto">
+    {pending ? "Kaydediliyor…" : "Kaydet"}
+  </button>;
 }

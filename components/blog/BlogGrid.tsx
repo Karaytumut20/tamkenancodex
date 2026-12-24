@@ -7,7 +7,7 @@ import type { BlogPost } from "@/data/blog";
 
 const ALL = "Tümü";
 
-export function BlogGrid({ posts, categories }: { posts: BlogPost[]; categories: string[] }) {
+export function BlogGrid({ posts, categories }: { posts: Pick<BlogPost, "slug" | "title" | "description" | "category" | "image" | "readTime">[]; categories: string[] }) {
   const [selectedCategory, setSelectedCategory] = useState(ALL);
 
   const filteredPosts = useMemo(() => {

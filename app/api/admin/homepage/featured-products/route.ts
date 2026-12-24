@@ -14,28 +14,13 @@ export async function POST(req: Request) {
     const { featured } = await req.json();
     const supabase = createSupabaseServiceClient();
 
-    // Önce mevcutları sil
-    const { error: deleteError } = await supabase
-      .from("homepage_featured_products")
-      .delete()
-      .neq("id", "00000000-0000-0000-0000-000000000000"); // trick to delete all
-
-    if (deleteError) throw deleteError;
-
-    // Yeni listeyi ekle
-    if (featured && featured.length > 0) {
-      const insertData = featured.map((f: any) => ({
-        source_id: f.source_id,
-        source_type: f.source_type,
-        sort_order: f.sort_order
-      }));
-
-      const { error: insertError } = await supabase
-        .from("homepage_featured_products")
-        .insert(insertData);
-
-      if (insertError) throw insertError;
+    if (!Array.isArray(featured) || featured.some(item => !item ||
+        !["local","oksid"].includes(item.source_type) || typeof item.source_id !== "string" || !item.source_id.trim() ||
+        !Number.isInteger(item.sort_order)) || new Set(featured.map(item => item.source_id)).size !== featured.length) {
+      return NextResponse.json({error:"Geçersiz veya tekrarlanan ürün."}, {status:400});
     }
+    const { error } = await supabase.rpc("replace_featured", { items: featured });
+    if (error) throw error;
 
     // Revalidate paths to purge Next.js Full Route Cache and Data Cache
     revalidatePath("/admin/homepage/featured-products");

@@ -1,4 +1,10 @@
 {
+  "/hizmetler/hirsiz-alarm": "/alarm-sistemleri",
+  "/hizmetler/kapi-gecis": "/kapi-gecis-sistemleri",
+  "/hizmetler/arac-takip": "/arac-takip-sistemleri",
+  "/hizmetler/yangin-ihbar": "/yangin-ihbar-sistemleri",
+  "/hizmetler/restoran-pos": "/restoran-pos-yazilimi",
+  "/hizmetler/ip-diafon": "/ip-diafon-sistemleri",
   "/kurumsal": "/iletisim",
   "/hizmetler/pdks": "/personel-takip-pdks",
   "/hirsiz-alarm-sistemleri": "/alarm-sistemleri",

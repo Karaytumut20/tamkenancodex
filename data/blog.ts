@@ -1,3 +1,4 @@
+import { planningGuides } from "./planning-guides";
 import { blogGuides } from "@/data/blog-guides";
 
 export type BlogPost = {
@@ -55,5 +56,7 @@ export const blogPosts: BlogPost[] = titles.map(([slug, title, category], index)
     robotsIndex: guide ? undefined : "noindex",
   };
 });
+
+blogPosts.unshift(...planningGuides);
 
 export const blogCategories = Array.from(new Set(blogPosts.map((post) => post.category)));

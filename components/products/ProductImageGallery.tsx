@@ -5,9 +5,11 @@ import Image from "next/image";
 import { ChevronLeft, ChevronRight, Maximize2, X } from "lucide-react";
  
 export function ProductImageGallery({
+  productName,
   mainImage,
   gallery = [],
 }: {
+  productName: string;
   mainImage: string;
   gallery?: string[];
 }) {
@@ -37,6 +39,7 @@ export function ProductImageGallery({
             <button
               key={idx}
               type="button"
+              aria-label={`${productName}, ${idx + 1}. görseli göster`}
               onClick={() => setActiveImage(img)}
               onMouseEnter={() => setActiveImage(img)}
               className={`relative w-16 h-16 rounded-2xl overflow-hidden p-1 transition-all duration-300 ${
@@ -98,7 +101,8 @@ export function ProductImageGallery({
         <div className="relative w-full h-full transition-all duration-500 hover:scale-[1.03] select-none">
           <Image
             src={activeImage}
-            alt=""
+            alt={productName}
+            priority
             fill
             sizes="(min-width: 768px) 80vw, 100vw"
             className="object-contain filter saturate-100"
@@ -125,7 +129,7 @@ export function ProductImageGallery({
           <div className="relative w-full h-full max-w-5xl max-h-[85vh] select-none flex items-center justify-center">
             <img
               src={activeImage}
-              alt=""
+              alt={productName}
               referrerPolicy="no-referrer"
               className="max-h-full max-w-full object-contain rounded-lg shadow-2xl animate-in zoom-in-95 duration-200"
             />

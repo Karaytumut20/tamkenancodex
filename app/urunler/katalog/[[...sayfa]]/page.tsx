@@ -1,3 +1,5 @@
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbSchema } from "@/data/schemas";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import { PageHero } from "@/components/templates/PageHero";
@@ -18,9 +20,13 @@ function pageNumber(parts: string[] = []) {
 export async function generateMetadata({ params }: PageProps) {
   const page = pageNumber((await params).sayfa);
   if (!page) return {};
+  const products = await getIndexableCatalogProducts();
+  const start = (page - 1) * catalogPageSize;
+  if (start >= products.length && page > 1) return {};
+  const end = Math.min(start + catalogPageSize, products.length);
   return buildMetadata({
     title: page === 1 ? "Güvenlik Ürünleri Kataloğu | PrimeSec Teknoloji" : `Güvenlik Ürünleri Kataloğu, Sayfa ${page} | PrimeSec`,
-    description: "PrimeSec güvenlik ürünlerini model adına göre sıralı listede inceleyin ve ürünlerin teknik bilgilerine ulaşın.",
+    description: end ? `PrimeSec güvenlik kataloğunda ${products.length} ürünün ${start + 1}–${end} arasındaki modellerini inceleyin. ${products[start].name.slice(0,32)} ile başlayan listedeki teknik bilgileri karşılaştırın.` : "PrimeSec güvenlik ürünleri kataloğu.",
     path: catalogPagePath(page),
   });
 }
@@ -40,6 +46,12 @@ export default async function CatalogPage({ params }: PageProps) {
 
   return (
     <>
+      <JsonLd data={breadcrumbSchema([
+        { name: "Ana Sayfa", url: "/" },
+        { name: "Ürünler", url: "/urunler" },
+        { name: "Katalog", url: catalogPagePath(1) },
+        ...(page > 1 ? [{ name: "Sayfa " + page, url: catalogPagePath(page) }] : []),
+      ])} />
       <PageHero
         title={page === 1 ? "Güvenlik Ürünleri Kataloğu" : `Güvenlik Ürünleri Kataloğu – Sayfa ${page}`}
         description="Güvenlik ürünlerini model adına göre inceleyin. Teknik özellikler ve teklif için ilgili ürün sayfasını açın."

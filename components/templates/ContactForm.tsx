@@ -35,6 +35,7 @@ export function ContactForm() {
         throw new Error(result.error || "Bir hata oluştu");
       }
       setSuccess(true);
+      try { window.gtag?.("event", "generate_lead", { method: "contact_form" }); } catch { /* A blocked tracker must not affect the saved lead. */ }
     } catch (err: any) {
       setError(err.message || "Talebiniz gönderilirken hata oluştu.");
     } finally {

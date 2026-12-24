@@ -1,4 +1,4 @@
-import { getHomepageFeaturedProducts, getProducts, getOksidProducts } from "@/lib/db";
+import { getHomepageFeaturedProducts, getProducts, getOksidCardIndex } from "@/lib/db";
 import { FeaturedProductsEditor } from "@/components/admin/FeaturedProductsEditor";
 import { ProtectedAdminPage } from "@/components/admin/ProtectedAdminPage";
 
@@ -8,7 +8,7 @@ export default async function FeaturedProductsAdminPage() {
   const [featuredData, localProducts, oksidProducts] = await Promise.all([
     getHomepageFeaturedProducts(),
     getProducts(),
-    getOksidProducts()
+    getOksidCardIndex()
   ]);
 
   const allProducts = [

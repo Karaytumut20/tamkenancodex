@@ -32,7 +32,7 @@ export default function OksidSyncPage() {
     setEndTime(null);
 
     try {
-      const res = await fetch("/api/oksid-cek");
+      const res = await fetch("/api/oksid-cek", { method: "POST" });
       const data = await res.json();
       setResult(data);
       setEndTime(new Date());
@@ -152,6 +152,10 @@ export default function OksidSyncPage() {
                 <div>
                   <p className="font-black text-red-800 text-sm">Hata Oluştu</p>
                   <p className="text-sm text-red-700 mt-1 break-all">{result.error}</p>
+                  {result.hatalar && result.hatalar.length > 5 && <details className="mt-3">
+                    <summary className="cursor-pointer text-sm font-bold">Tüm hatalar ({result.hatalar.length})</summary>
+                    <ul className="max-h-64 overflow-auto text-sm">{result.hatalar.map((h,i)=><li key={i}>{h}</li>)}</ul>
+                  </details>}
                 </div>
               </div>
             ) : (

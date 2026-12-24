@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { getOksidProducts, getProducts } from "@/lib/db";
+import { getOksidCardIndex, getProducts } from "@/lib/db";
 import { isIndexableEntry } from "@/lib/seo";
 
 export const catalogPageSize = 60;
@@ -9,7 +9,7 @@ export function catalogPagePath(page: number) {
 }
 
 export const getIndexableCatalogProducts = cache(async () => {
-  const [oksid, manual] = await Promise.all([getOksidProducts(), getProducts()]);
+  const [oksid, manual] = await Promise.all([getOksidCardIndex(), getProducts()]);
   const seen = new Set<string>();
   const products: { path: string; name: string; category: string }[] = [];
 

@@ -1,3 +1,6 @@
+import { readPages } from "@/lib/read-pages";
+import { productCopy, productSearchDescription, excerpt, searchTitle } from "@/lib/content-assistant";
+import { normalizeOksidRow } from "@/lib/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type { AdminResource } from "@/lib/admin/resources";
 import { mainNavigation } from "@/data/navigation";
@@ -31,16 +34,18 @@ type SeoOverviewRow = {
 
 export async function getResourceRows(resource: AdminResource, search?: string) {
   const supabase = await createSupabaseServerClient();
-  let query = supabase.from(resource.table).select("*").order("created_at", { ascending: false }).limit(100);
+  let query = supabase.from(resource.table).select("*").order("created_at", { ascending: false }).order("id");
 
   if (search && resource.searchable.length > 0) {
     query = query.or(resource.searchable.map((key) => `${key}.ilike.%${search}%`).join(","));
   }
 
-  const { data, error } = await query;
-  if (error) {
-    if (isMissingTableError(error.message)) return [];
-    throw new Error(error.message);
+  let data;
+  try {
+    data = await readPages((from,to)=>query.range(from,to));
+  } catch (error) {
+    if (error instanceof Error && isMissingTableError(error.message)) return [];
+    throw error;
   }
 
   if (resource.key === "menuItems" && !search && (!data || data.length === 0)) {
@@ -223,30 +228,27 @@ async function getSeoRows({
       "focus_keyword",
       "robots_index",
       altColumn,
+      ["pages","blog_posts","projects"].includes(table) ? "status" : "is_active",
+      ...(table === "blog_posts" ? ["excerpt","content"] : table==="projects"?["summary","content"]:[]),
       "updated_at",
     ].filter(Boolean).join(", ");
 
-    const { data, error } = await supabase
-      .from(table)
-      .select(columns)
-      .order("updated_at", { ascending: false })
-      .limit(100);
-
-    if (error) return [];
-
-    const rows = (data ?? []) as unknown as Record<string, unknown>[];
+    const rows = await readPages((from,to)=>supabase.from(table).select(columns)
+      .order("updated_at",{ascending:false}).order("id").range(from,to)) as unknown as Record<string,unknown>[];
     return rows.map((row) => {
       const slug = typeof row.slug === "string" ? row.slug : "";
       const title = typeof row[titleColumn] === "string" ? String(row[titleColumn]) : slug || String(row.id);
+      const published = row.status ? row.status==="published" : row.is_active !== false;
+      const auto = table==="blog_posts" || table==="projects";
       return {
         id: String(row.id),
         title,
-        type,
+        type: type + (published ? " · Yayında" : " · Taslak / pasif"),
         path: `${pathPrefix}${slug}`.replace("//", "/"),
-        meta_title: row.meta_title as string | null,
-        meta_description: row.meta_description as string | null,
+        meta_title: String(row.meta_title || (auto ? searchTitle(title) : "")),
+        meta_description: String(row.meta_description || row.excerpt || row.summary || (auto ? excerpt(String(row.content || "")) : "")),
         focus_keyword: row.focus_keyword as string | null,
-        robots_index: row.robots_index as string | null,
+        robots_index: published ? row.robots_index as string | null : "noindex",
         image_alt: altColumn === "image_alt" ? row.image_alt as string | null : null,
         cover_image_alt: altColumn === "cover_image_alt" ? row.cover_image_alt as string | null : null,
         alt_text: altColumn === "alt_text" ? row.alt_text as string | null : null,
@@ -262,15 +264,8 @@ async function getSeoRows({
 async function getMediaSeoRows() {
   try {
     const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase
-      .from("media_assets")
-      .select("id, file_name, path, alt_text, updated_at")
-      .order("updated_at", { ascending: false })
-      .limit(100);
-
-    if (error) return [];
-
-    const rows = (data ?? []) as unknown as Record<string, unknown>[];
+    const rows = await readPages((from,to)=>supabase.from("media_assets").select("id, file_name, path, alt_text, updated_at")
+      .order("updated_at",{ascending:false}).order("id").range(from,to));
     return rows.map((row) => ({
       id: String(row.id),
       title: typeof row.file_name === "string" ? row.file_name : String(row.id),
@@ -291,13 +286,41 @@ async function getMediaSeoRows() {
   }
 }
 
+async function getProductSeoRows():Promise<SeoOverviewRow[]> {
+  const db = await createSupabaseServerClient();
+  const [manual,xml] = await Promise.all([
+    readPages((from,to)=>db.from("products")
+      .select("id,slug,title,sku,short_description,is_active,meta_title,meta_description,robots_index,focus_keyword,image_alt,updated_at,technical_attributes,side_attributes,categories(name)")
+      .is("archived_at",null).order("id").range(from,to)),
+    readPages((from,to)=>db.from("oksid_urunler")
+      .select("id,slug,urun_adi,stok_kodu,kategori_ana,kategori_alt,is_active,short_description,updated_at,technical_attributes,side_attributes,custom_attributes,ozellikler,show_specs")
+      .is("archived_at",null).order("id").range(from,to))
+  ]);
+  function format(row:any, imported:boolean):SeoOverviewRow {
+    const product = imported ? normalizeOksidRow(row) : {
+      name:row.title,code:row.sku,description:row.short_description,category:row.categories?.name || "Güvenlik Sistemleri",
+      technicalAttributes:row.technical_attributes,sideAttributes:row.side_attributes,
+      metaTitle:row.meta_title,metaDescription:row.meta_description
+    };
+    return {
+      id:row.id, title:product.name, type:(imported?"XML":"Manuel") + (row.is_active?" · Yayında":" · Pasif"),
+      path:"/urunler/"+row.slug,meta_title:product.metaTitle || productCopy(product).title,
+      meta_description:productSearchDescription(product), focus_keyword:row.focus_keyword || product.code || product.name,
+      robots_index:row.is_active ? row.robots_index || "index" : "noindex",
+      image_alt:row.image_alt || product.name,updated_at:row.updated_at,
+      editPath:`/admin/products/${imported?"xml/":""}${row.id}/edit`
+    };
+  }
+  return [...manual.map(r=>format(r,false)), ...xml.map(r=>format(r,true))];
+}
+
 export async function getSeoOverview() {
   const [pages, services, blog, projects, products, serviceAreas, media] = await Promise.all([
     getSeoRows({ table: "pages", type: "Page", pathPrefix: "/", editBasePath: "/admin/pages", altColumn: "image_alt" }),
     getSeoRows({ table: "services", type: "Service", pathPrefix: "/", editBasePath: "/admin/system-builder", altColumn: "image_alt" }),
     getSeoRows({ table: "blog_posts", type: "Blog", pathPrefix: "/blog/", editBasePath: "/admin/blog", altColumn: "cover_image_alt" }),
     getSeoRows({ table: "projects", type: "Project", pathPrefix: "/projeler/", editBasePath: "/admin/projects", altColumn: "image_alt" }),
-    getSeoRows({ table: "products", type: "Product", pathPrefix: "/urunler/", editBasePath: "/admin/products", altColumn: "image_alt" }),
+    getProductSeoRows(),
     getSeoRows({ table: "service_areas", type: "Local SEO", pathPrefix: "/", editBasePath: "/admin/service-areas" }),
     getMediaSeoRows(),
   ]);

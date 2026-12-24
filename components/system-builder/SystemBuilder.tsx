@@ -85,6 +85,7 @@ export function SystemBuilder({ services }: { services: SystemBuilderService[] }
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || "Talep gönderilemedi.");
       setStep(6);
+      try { window.gtag?.("event", "generate_lead", { method: "system_builder" }); } catch { /* A blocked tracker must not affect the saved lead. */ }
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : "Talep gönderilemedi. Lütfen tekrar deneyin.");
     }
@@ -111,6 +112,7 @@ export function SystemBuilder({ services }: { services: SystemBuilderService[] }
       <div className="container-primesec">
         <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_390px] xl:items-start">
           <div ref={wizardRef} className="scroll-mt-24 rounded-[24px] border border-border bg-white p-5 md:p-8">
+            <h1 className="mb-4 text-2xl font-extrabold text-ink md:text-3xl">Ev veya iş yeriniz için güvenlik sistemi tasarlayın</h1>
             <Stepper step={step} />
             <div className="min-h-[300px]">
               <AnimatePresence mode="wait">

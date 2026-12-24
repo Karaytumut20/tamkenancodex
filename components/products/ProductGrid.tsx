@@ -1,4 +1,5 @@
 "use client";
+import { slugify, catalogBrands } from "@/lib/slug";
 
 import { ChevronDown, Search, SlidersHorizontal, X } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -26,15 +27,15 @@ interface ProductGridProps {
   whatsappPhone: string;
 }
 
-function ProductQueryFilters({ setBrand, setCategory }: { setBrand: (value: string) => void; setCategory: (value: string) => void }) {
+function ProductQueryFilters({ brands, setBrand, setCategory }: { brands:string[]; setBrand: (value: string) => void; setCategory: (value: string) => void }) {
   const searchParams = useSearchParams();
 
   useEffect(() => {
     const urlBrand = searchParams.get("marka") || searchParams.get("brand");
     const urlCategory = searchParams.get("kategori") || searchParams.get("category");
-    if (urlBrand) setBrand(urlBrand);
-    if (urlCategory) setCategory(urlCategory);
-  }, [searchParams, setBrand, setCategory]);
+    setBrand(brands.find(b=>slugify(b)===slugify(urlBrand || "")) || ALL);
+    setCategory(urlCategory || ALL);
+  }, [searchParams, setBrand, setCategory, brands]);
 
   return null;
 }
@@ -59,7 +60,7 @@ export function ProductGrid({
   const brandsList = initialBrands || staticBrands;
   const subCategoriesList = useMemo(() => initialSubCategories || [], [initialSubCategories]);
 
-  const allBrands = useMemo(() => Array.from(new Set([...brandsList, ...productsList.map((product) => product.brand)])).sort((a, b) => a.localeCompare(b, "tr")), [brandsList, productsList]);
+  const allBrands = useMemo(() => catalogBrands([...brandsList,...productsList.map(p=>p.brand)]), [brandsList,productsList]);
   const usageOptions = useMemo(() => Array.from(new Set(productsList.flatMap((product) => product.usage))).sort((a, b) => a.localeCompare(b, "tr")), [productsList]);
   
   const tagOptions = useMemo(() => {
@@ -82,32 +83,27 @@ export function ProductGrid({
     );
   }, [categoriesList, initialCategories, subCategoriesList, productsList]);
 
+  // Build the searchable text once. Typing only scans the prepared values.
+  const indexed = useMemo(()=>productsList.map((item:any)=>({
+    product:item,
+    text:slugify([item.name,item.code,item.brand,item.category,item.categoryAlt,item.description,
+      ...(item.usage || []),...(item.tags || []),...(item.features || [])].join(" ")),
+    brand:slugify(item.brand || ""),
+    categories:[item.categoryAlt || item.category,...(item.tags || [])].filter(Boolean).map(categoryKey),
+  })),[productsList]);
+
   const filtered = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    return productsList.filter((product: any) => {
-      const searchable = [
-        product.name,
-        product.code,
-        product.brand,
-        product.category,
-        product.categoryAlt || "",
-        product.description,
-        (product.usage || []).join(" "),
-        (product.tags || []).join(" "),
-        (product.features || []).join(" "),
-      ].join(" ").toLowerCase();
-
-      const matchesQuery = !normalizedQuery || searchable.includes(normalizedQuery);
-      const matchesCategory = category === ALL ||
-        categoryKey(product.categoryAlt || product.category) === categoryKey(category) ||
-        (product.tags || []).some((item: string) => categoryKey(item) === categoryKey(category));
-      const matchesBrand = brand === ALL || product.brand === brand;
-      const matchesUsage = usage === ALL || (product.usage || []).includes(usage);
-      const matchesTag = tag === ALL || (product.tags || []).includes(tag);
-
-      return matchesQuery && matchesCategory && matchesBrand && matchesUsage && matchesTag;
-    });
-  }, [query, category, brand, usage, tag, productsList]);
+    const search = slugify(query);
+    const brandKey = slugify(brand);
+    const categoryFilter = categoryKey(category);
+    return indexed.filter(row =>
+      (!search || row.text.includes(search)) &&
+      (category === ALL || row.categories.includes(categoryFilter)) &&
+      (brand === ALL || row.brand === brandKey) &&
+      (usage === ALL || row.product.usage?.includes(usage)) &&
+      (tag === ALL || row.product.tags?.includes(tag))
+    ).map(row=>row.product);
+  }, [query,category,brand,usage,tag,indexed]);
 
   const filterSignature = [query, category, brand, usage, tag].join("|");
   const visibleLimit = pagination.signature === filterSignature ? pagination.limit : PAGE_SIZE;
@@ -151,7 +147,7 @@ export function ProductGrid({
   return (
     <div className="grid grid-cols-1 gap-8 xl:grid-cols-[320px_1fr]">
       <Suspense fallback={null}>
-        <ProductQueryFilters setBrand={setBrand} setCategory={setCategory} />
+        <ProductQueryFilters brands={allBrands} setBrand={setBrand} setCategory={setCategory} />
       </Suspense>
       <aside className="hidden h-fit rounded-2xl border border-border bg-white p-5 xl:sticky xl:top-28 xl:block w-full min-w-0">
         <FilterPanel {...filterPanelProps} searchId="product-search-desktop" />

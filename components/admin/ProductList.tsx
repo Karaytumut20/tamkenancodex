@@ -3,21 +3,22 @@
 import { useState, useMemo } from "react";
 import Link from "next/link";
 import { Edit, Trash2, Loader2, Database, Search, Filter, AlertTriangle, X } from "lucide-react";
-import { deleteProduct } from "@/app/admin/products/actions";
+import { archiveProduct } from "@/app/admin/products/actions";
 
 type ProductRow = {
   id: string;
-  title: string;
+  title: string; sku: string | null; archived:boolean;
   is_active: boolean;
   updated_at: string;
   type: "product" | "oksid";
 };
 
 export function ProductList({ initialProducts }: { initialProducts: ProductRow[] }) {
-  const [products, setProducts] = useState(initialProducts);
+  const products = initialProducts;
+  const [page,setPage] = useState(1);
   const [activeTab, setActiveTab] = useState<"product" | "oksid">("product");
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive">("all");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "inactive" | "archive">("all");
   
   // Delete Modal State
   const [deletingId, setDeletingId] = useState<string | null>(null);
@@ -28,11 +29,11 @@ export function ProductList({ initialProducts }: { initialProducts: ProductRow[]
     
     setDeletingId(productToDelete.id);
     try {
-      await deleteProduct(productToDelete.id, productToDelete.type);
-      setProducts(products.filter(p => p.id !== productToDelete.id));
+      await archiveProduct(productToDelete.id, productToDelete.type, productToDelete.archived);
+
       setProductToDelete(null);
     } catch (err) {
-      alert("Silme işlemi başarısız oldu.");
+      alert("Arşiv işlemi tamamlanamadı.");
     } finally {
       setDeletingId(null);
     }
@@ -41,10 +42,10 @@ export function ProductList({ initialProducts }: { initialProducts: ProductRow[]
   const filteredProducts = useMemo(() => {
     return products.filter(p => {
       // 1. Tab filter
-      if (p.type !== activeTab) return false;
+      if (p.archived !== (statusFilter === "archive") || p.type !== activeTab) return false;
       
       // 2. Search filter
-      if (searchQuery.trim() !== "" && !p.title.toLowerCase().includes(searchQuery.toLowerCase())) {
+      if (searchQuery.trim() !== "" && ![p.title,p.sku].some(value => value?.toLowerCase().includes(searchQuery.trim().toLowerCase()))) {
         return false;
       }
       
@@ -56,15 +57,17 @@ export function ProductList({ initialProducts }: { initialProducts: ProductRow[]
     });
   }, [products, activeTab, searchQuery, statusFilter]);
 
-  const manualCount = products.filter(p => p.type === "product").length;
-  const xmlCount = products.filter(p => p.type === "oksid").length;
+  const pages = Math.max(1,Math.ceil(filteredProducts.length/30));
+  const current = Math.min(page,pages);
+  const manualCount = products.filter(p => p.type === "product" && p.archived === (statusFilter==="archive")).length;
+  const xmlCount = products.filter(p => p.type === "oksid" && p.archived === (statusFilter==="archive")).length;
 
   return (
     <div className="space-y-6">
       {/* Tabs */}
-      <div className="flex border-b border-slate-200">
+      <div className="flex flex-wrap border-b border-slate-200">
         <button
-          onClick={() => { setActiveTab("product"); setSearchQuery(""); }}
+          onClick={() => { setPage(1); setActiveTab("product"); setSearchQuery(""); }}
           className={`px-6 py-4 text-sm font-black border-b-2 transition-colors ${
             activeTab === "product"
               ? "border-cyan-600 text-cyan-700 bg-cyan-50/50"
@@ -74,7 +77,7 @@ export function ProductList({ initialProducts }: { initialProducts: ProductRow[]
           Manuel Eklenenler ({manualCount})
         </button>
         <button
-          onClick={() => { setActiveTab("oksid"); setSearchQuery(""); }}
+          onClick={() => { setPage(1); setActiveTab("oksid"); setSearchQuery(""); }}
           className={`px-6 py-4 text-sm font-black border-b-2 transition-colors ${
             activeTab === "oksid"
               ? "border-cyan-600 text-cyan-700 bg-cyan-50/50"
@@ -91,9 +94,9 @@ export function ProductList({ initialProducts }: { initialProducts: ProductRow[]
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400" />
           <input
             type="text"
-            placeholder="Ürün adı ile ara..."
+            placeholder="Ürün adı veya stok koduyla ara..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {setPage(1);setSearchQuery(e.target.value);}}
             className="w-full bg-white border border-slate-300 rounded-xl pl-10 pr-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500"
           />
         </div>
@@ -101,24 +104,29 @@ export function ProductList({ initialProducts }: { initialProducts: ProductRow[]
           <Filter className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <select
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
+            onChange={(e) => {setPage(1);setStatusFilter(e.target.value as typeof statusFilter);}}
             className="w-full bg-white border border-slate-300 rounded-xl pl-9 pr-4 py-2.5 text-sm font-semibold focus:outline-none focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 appearance-none"
           >
-            <option value="all">Tüm Durumlar</option>
+            <option value="all">Aktif ve pasif</option>
             <option value="active">Sadece Aktifler</option>
             <option value="inactive">Sadece Pasifler</option>
+            <option value="archive">Geri dönüşüm kutusu</option>
           </select>
         </div>
       </div>
 
-      {/* List */}
+      <div className="flex flex-wrap items-center gap-3 text-sm">
+        <button disabled={current===1} onClick={()=>setPage(current-1)} className="rounded border p-2 disabled:opacity-40">Önceki</button>
+        {current} / {pages} · {filteredProducts.length} kayıt
+        <button disabled={current===pages} onClick={()=>setPage(current+1)} className="rounded border p-2 disabled:opacity-40">Sonraki</button>
+      </div>
       {filteredProducts.length === 0 ? (
         <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-12 text-center">
           <p className="text-lg font-black text-slate-500">Bu kriterlere uygun ürün bulunamadı.</p>
         </div>
       ) : (
         <div className="space-y-3">
-          {filteredProducts.map((product) => {
+          {filteredProducts.slice((current-1)*30,current*30).map((product) => {
             const date = product.updated_at
               ? new Intl.DateTimeFormat("tr-TR", { dateStyle: "medium" }).format(new Date(product.updated_at))
               : "";
@@ -134,7 +142,7 @@ export function ProductList({ initialProducts }: { initialProducts: ProductRow[]
                       <Database className="h-4 w-4 text-cyan-600 shrink-0" />
                     )}
                     <p className="text-base font-black text-slate-800 truncate" title={product.title}>
-                      {product.title}
+                      {product.title} <small>{product.type==="oksid"?"XML":"Manuel"} · {product.sku}</small>
                     </p>
                   </div>
                   <div className="flex items-center gap-3 mt-1.5">
@@ -156,7 +164,7 @@ export function ProductList({ initialProducts }: { initialProducts: ProductRow[]
                 </div>
                 
                 <div className="flex items-center gap-2 shrink-0">
-                  {(
+                  {!product.archived && (
                     <Link
                       href={product.type === "product" ? `/admin/products/${product.id}/edit` : `/admin/products/xml/${product.id}/edit`}
                       className="inline-flex h-10 items-center gap-2 rounded-xl border-2 border-slate-200 bg-white px-4 text-sm font-black text-slate-700 hover:bg-slate-50 hover:border-cyan-300 transition-colors"
@@ -169,10 +177,10 @@ export function ProductList({ initialProducts }: { initialProducts: ProductRow[]
                   <button
                     onClick={() => setProductToDelete(product)}
                     className="inline-flex h-10 w-10 sm:w-auto items-center justify-center gap-2 rounded-xl border-2 border-red-100 bg-red-50 sm:px-4 text-sm font-black text-red-600 hover:bg-red-100 hover:border-red-200 transition-colors"
-                    title="Sil"
+                    title={product.archived?"Geri yükle":"Arşivle"}
                   >
                     <Trash2 className="h-4 w-4" />
-                    <span className="hidden sm:inline">Sil</span>
+                    <span className="hidden sm:inline">{product.archived?"Geri yükle":"Arşivle"}</span>
                   </button>
                 </div>
               </div>
@@ -192,12 +200,11 @@ export function ProductList({ initialProducts }: { initialProducts: ProductRow[]
                 </div>
                 <div>
                   <h3 className="text-xl font-black text-slate-800">Emin misiniz?</h3>
-                  <p className="text-sm font-semibold text-slate-500 mt-1">Bu işlem geri alınamaz.</p>
+                  <p className="text-sm font-semibold text-slate-500 mt-1">Geri yüklenen ürünler pasif kalır.</p>
                 </div>
               </div>
               <p className="text-slate-600 text-sm leading-relaxed border-t border-slate-100 pt-4">
-                <strong className="text-slate-800">{productToDelete.title}</strong> isimli ürünü tamamen silmek üzeresiniz. 
-                {productToDelete.type === "oksid" && " (XML ürünleri bir sonraki Oksid Sync işleminde tekrar eklenebilir.)"}
+                <strong className="text-slate-800">{productToDelete.title}</strong> {productToDelete.archived ? "geri yüklensin mi?" : "yayından kaldırılıp arşivlensin mi?"}
               </p>
             </div>
             
@@ -215,7 +222,7 @@ export function ProductList({ initialProducts }: { initialProducts: ProductRow[]
                 className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-red-600 text-white font-bold text-sm hover:bg-red-700 transition-colors disabled:opacity-50"
               >
                 {deletingId ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                Evet, Sil
+                {productToDelete.archived?"Geri yükle":"Arşivle"}
               </button>
             </div>
           </div>

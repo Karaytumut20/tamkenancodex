@@ -136,7 +136,7 @@ export function FeaturedProductsEditor({
             <p className="text-center text-slate-500 py-8">Henüz ürün eklenmemiş.</p>
           )}
           {featured.map((f, index) => {
-            const product = availableProducts.find(p => p.id === f.source_id);
+            const product = availableProducts.find(p => p.id === f.source_id && p.type === f.source_type);
             if (!product) return null;
             
             return (
@@ -210,10 +210,10 @@ export function FeaturedProductsEditor({
             <div className="flex-1 overflow-y-auto p-4 bg-slate-50/50">
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 {filteredProducts.map((p) => {
-                  const isAdded = featured.some(f => f.source_id === p.id);
+                  const isAdded = featured.some(f => f.source_id === p.id && f.source_type === p.type);
                   return (
                     <div 
-                      key={p.id} 
+                      key={p.type + ":" + p.id}
                       className={`relative flex items-center gap-3 bg-white border rounded-xl p-3 transition-colors ${isAdded ? 'border-cyan-200 bg-cyan-50/30' : 'border-slate-200 hover:border-cyan-400'}`}
                     >
                       <div className="h-12 w-12 relative shrink-0 bg-white border border-slate-100 rounded-lg p-1">

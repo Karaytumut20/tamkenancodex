@@ -43,6 +43,7 @@ const navItems = [
   { href: "/admin/products", label: "Ürünler", icon: Boxes, desc: "Ürün yönetimi", roles: ["super_admin", "editor", "viewer"] },
   { href: "/admin/categories", label: "Ürün Kategorileri", icon: Tags, desc: "Kategori yönetimi", roles: ["super_admin", "editor"] },
   { href: "/admin/brands", label: "Markalar", icon: Tags, desc: "Marka yönetimi", roles: ["super_admin", "editor", "viewer"] },
+  { href: "/admin/projects", label: "Kurulum Projeleri", icon: Building2, desc: "Uygulamalar ve fotoğraflar", roles: ["super_admin", "editor", "viewer"] },
   { href: "/admin/references", label: "Referanslarımız", icon: Building2, desc: "Firma ve logolar", roles: ["super_admin", "editor", "viewer"] },
   { href: "/admin/mega-menu", label: "Mega Menüler", icon: AppWindow, desc: "Navbar menüleri", roles: ["super_admin", "editor", "viewer"] },
   { href: "/admin/system-builder", label: "Sistem Tasarla", icon: SlidersHorizontal, desc: "Sihirbaz ayarları", roles: ["super_admin", "editor", "viewer"] },

@@ -1,5 +1,5 @@
 import { bayifiProfileUrl, googleBusinessProfileUrl } from "@/data/site";
-import { getBlogPosts, getServices, getSiteSettings } from "@/lib/db";
+import { getBlogPosts, getServiceAreas, getServices, getSiteSettings } from "@/lib/db";
 import { isIndexableEntry, resolveCanonicalUrl } from "@/lib/seo";
 
 export const revalidate = 3600;
@@ -9,13 +9,13 @@ function link(title: string, path: string) {
 }
 
 export async function GET() {
-  const [settings, services, posts] = await Promise.all([getSiteSettings(), getServices(), getBlogPosts()]);
+  const [settings, services, posts, areas] = await Promise.all([getSiteSettings(), getServices(), getBlogPosts(), getServiceAreas()]);
   const serviceLinks = services
     .filter((service) => isIndexableEntry(service, `/${service.slug}`))
     .map((service) => link(service.title, `/${service.slug}`));
   const guideLinks = posts
     .filter((post) => isIndexableEntry(post, `/blog/${post.slug}`))
-    .slice(0, 8)
+
     .map((post) => link(post.title, `/blog/${post.slug}`));
 
   const body = [
@@ -37,11 +37,12 @@ export async function GET() {
     ...serviceLinks,
     "",
     "## Hizmet bölgeleri",
-    link("İstanbul güvenlik sistemleri", "/istanbul-guvenlik-sistemleri"),
-    link("Kocaeli güvenlik sistemleri", "/kocaeli-guvenlik-sistemleri"),
+    ...areas.filter(area => isIndexableEntry(area, `/${area.slug}`))
+      .map(area => link(area.title, `/${area.slug}`)),
     "",
     "## Katalog ve rehberler",
-    link("Ürün kataloğu", "/urunler"),
+    link("Ürün kataloğu", "/urunler/katalog"),
+    link("Sıkça sorulan sorular", "/sikca-sorulan-sorular"),
     link("Blog ve kurulum rehberleri", "/blog"),
     ...guideLinks,
     "",

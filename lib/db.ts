@@ -1,6 +1,11 @@
+import { unstable_cache } from "next/cache";
+import { catalogBrands } from "./slug";
+import { readPages } from "./read-pages";
+import { excerpt, readingTime, searchTitle } from "@/lib/content-assistant";
+import { editorialSummary } from "@/data/search-summaries";
 import { cache } from "react";
 import { createClient } from "@supabase/supabase-js";
-import { requireSupabasePublicEnv } from "@/lib/supabase/env";
+import { hasSupabasePublicEnv, requireSupabasePublicEnv } from "@/lib/supabase/env";
 import { products as staticProducts, productCategories, type Product } from "@/data/products";
 import { services as staticServices, type ServicePage } from "@/data/services";
 import { blogPosts as staticBlogPosts, type BlogPost } from "@/data/blog";
@@ -39,6 +44,7 @@ let supabaseInstance: ReturnType<typeof createClient> | null = null;
 
 function getSupabase(): ReturnType<typeof createClient> | null {
   if (supabaseInstance) return supabaseInstance;
+  if (!hasSupabasePublicEnv()) return null;
   try {
     const env = requireSupabasePublicEnv();
     supabaseInstance = createClient(env.url, env.anonKey, {
@@ -348,19 +354,9 @@ export const getProducts = cache(async function getProducts(): Promise<any[]> {
     const supabase = getSupabase();
     if (!supabase) return staticProducts;
 
-    const { data: dbProducts, error } = await supabase
-      .from("products")
-      .select("*, categories(name), brands(name)")
-      .eq("is_active", true)
-      .order("sort_order", { ascending: true });
-
-    if (error || !dbProducts) {
-      console.warn(
-        "Using fallback products due to DB error:",
-        error,
-      );
-      return staticProducts;
-    }
+    const dbProducts = await readPages((from,to)=>supabase.from("products")
+      .select("*, categories(name), brands(name)").eq("is_active",true)
+      .order("sort_order").order("id").range(from,to));
 
     if (dbProducts.length === 0) {
       return [];
@@ -454,7 +450,7 @@ export const getProducts = cache(async function getProducts(): Promise<any[]> {
     });
   } catch (err) {
     console.error("Error in getProducts:", err);
-    return staticProducts;
+    return [];
   }
 });
 
@@ -472,7 +468,7 @@ export const getProductBySlug = cache(async function getProductBySlug(
       .maybeSingle();
 
     if (error || !p) {
-      return staticProducts.find((item) => item.slug === slug) || null;
+      return null;
     }
 
     const pData = p as any;
@@ -483,6 +479,7 @@ export const getProductBySlug = cache(async function getProductBySlug(
       id: pData.id,
       slug: pData.slug,
       name: pData.title,
+      imageAlt: pData.image_alt || pData.title,
       code: pData.sku || "",
       garantiAy: Number(pData.warranty_months || 0),
       sideAttributes: Array.isArray(pData.side_attributes) ? pData.side_attributes : [],
@@ -562,7 +559,7 @@ export const getProductBySlug = cache(async function getProductBySlug(
     };
   } catch (err) {
     console.error("Error in getProductBySlug:", err);
-    return staticProducts.find((item) => item.slug === slug) || null;
+    return null;
   }
 });
 
@@ -602,7 +599,7 @@ export const getServices = cache(async function getServices(): Promise<any[]> {
           title: s.title,
           metaTitle: s.meta_title || `${s.title} | PrimeSec Teknoloji`,
           description:
-            s.meta_description || s.hero_description || s.intro_content || "",
+            editorialSummary(s.meta_description || s.hero_description || s.intro_content || ""),
           heroImage: serviceImage(s.slug, s.image_url),
           category: categoryName,
           keywords: [s.title, "Güvenlik sistemleri", "PrimeSec Teknoloji"],
@@ -722,10 +719,10 @@ export const getBlogPosts = cache(async function getBlogPosts(): Promise<
   const publishedGuides = staticBlogPosts.filter((post) => post.robotsIndex !== "noindex");
   try {
     const supabase = getSupabase();
-    if (!supabase) return publishedGuides;
+    if (!supabase) return publishedGuides; // Local guides are available without a CMS connection.
     const { data: dbPosts, error } = await supabase
       .from("blog_posts")
-      .select("*, categories(name)")
+      .select("id, slug, title, meta_description, excerpt, content, published_at, created_at, updated_at, reading_time, cover_image_url, robots_index, canonical_url, sitemap_include, redirect_to, categories(name)")
       .eq("status", "published")
       .order("published_at", { ascending: false });
 
@@ -739,43 +736,22 @@ export const getBlogPosts = cache(async function getBlogPosts(): Promise<
         ? new Date(post.published_at).toISOString().split("T")[0]
         : new Date(post.created_at).toISOString().split("T")[0];
 
-      const paragraphs = post.content
-        ? post.content
-            .split("\n\n")
-            .map((p: string) => p.trim())
-            .filter(Boolean)
-        : [];
-
       return {
         id: post.id,
         slug: post.slug,
         title: post.title,
-        metaTitle: post.meta_title || `${post.title} | PrimeSec Blog`,
-        description: post.meta_description || post.excerpt || "",
+
+        description: editorialSummary(post.meta_description || post.excerpt || excerpt(post.content || post.title)),
         category: categoryName,
         date: dateStr,
         updatedAt: post.updated_at
           ? new Date(post.updated_at).toISOString().split("T")[0]
           : dateStr,
-        readTime: post.reading_time || "5 dk",
-        image: post.cover_image_url || "/images/blog-security.svg",
-        body:
-          paragraphs.length > 0
-            ? paragraphs
-            : ["Güvenlik sistemi hakkında detaylar."],
-        faqs: Array.isArray(post.faqs) ? post.faqs : [],
+        readTime: post.reading_time || readingTime(post.content || ""),
 
-        // SEO & Admin Extras
+        image: post.cover_image_url || "/images/blog-security.svg",
         robotsIndex: post.robots_index ?? "index",
-        robotsFollow: post.robots_follow ?? "follow",
         canonicalUrl: post.canonical_url,
-        ogTitle: post.og_title,
-        ogDescription: post.og_description,
-        twitterTitle: post.twitter_title,
-        twitterDescription: post.twitter_description,
-        twitterImage: post.twitter_image_url,
-        schemaType: post.schema_type ?? "Article",
-        jsonLd: post.json_ld ?? {},
         sitemapInclude: post.sitemap_include ?? true,
         redirectTo: post.redirect_to,
       };
@@ -823,14 +799,15 @@ export const getBlogPostBySlug = cache(async function getBlogPostBySlug(
       id: postData.id,
       slug: postData.slug,
       title: postData.title,
-      metaTitle: postData.meta_title || `${postData.title} | PrimeSec Blog`,
-      description: postData.meta_description || postData.excerpt || "",
+      metaTitle: postData.meta_title || searchTitle(postData.title),
+      description: editorialSummary(postData.meta_description || postData.excerpt || excerpt(postData.content || postData.title)),
       category: categoryName,
       date: dateStr,
       updatedAt: postData.updated_at
         ? new Date(postData.updated_at).toISOString().split("T")[0]
         : dateStr,
-      readTime: postData.reading_time || "5 dk",
+      readTime: postData.reading_time || readingTime(postData.content || ""),
+      imageAlt: postData.cover_image_alt || postData.title,
       image: postData.cover_image_url || "/images/blog-security.svg",
       body:
         paragraphs.length > 0
@@ -884,7 +861,9 @@ export const getServiceAreas = cache(async function getServiceAreas(): Promise<
           slug: area.slug,
           title: title,
           metaTitle: area.meta_title || `${title} | PrimeSec Teknoloji`,
-          description: area.meta_description || area.description || "",
+          description: (area.meta_description || area.description || "").length < 45
+            ? staticLocations.find(item => item.slug === area.slug)?.description || area.meta_description || area.description || title
+            : area.meta_description || area.description,
           heroImage: area.image_url || (area.slug.includes("kamera")
             ? "/images/kamera-sistemi.svg"
             : "/images/local-security.svg"),
@@ -1155,7 +1134,7 @@ export type OksidProduct = {
   metaDescription?: string;
 };
 
-function normalizeOksidRow(row: any): OksidProduct {
+export function normalizeOksidRow(row: any): OksidProduct {
   const resimler: string[] = Array.isArray(row.resimler) ? row.resimler : [];
   const customAttributes = Array.isArray(row.custom_attributes)
     ? row.custom_attributes
@@ -1201,7 +1180,7 @@ function normalizeOksidRow(row: any): OksidProduct {
   return {
     id: row.id,
     slug: row.slug,
-    name: row.urun_adi || "",
+    name: row.urun_adi || row.stok_kodu || "",
     code: row.stok_kodu || "",
     category: row.kategori_ana || "",
     categoryAlt: row.kategori_alt || "",
@@ -1217,9 +1196,7 @@ function normalizeOksidRow(row: any): OksidProduct {
     // Uyumluluk alias'ları
     image,
     gallery,
-    description: row.short_description || (row.kategori_alt
-      ? `${row.kategori_alt} kategorisinde ${row.marka || ""}${row.marka ? " " : ""}ürün.`
-      : ""),
+    description: row.short_description || "",
     longDescription: row.long_description || "",
     tags: [row.kategori_ana, row.kategori_alt, row.marka].filter(
       Boolean,
@@ -1242,8 +1219,8 @@ function normalizeOksidRow(row: any): OksidProduct {
     usage: [row.kategori_alt || row.kategori_ana].filter(Boolean) as string[],
     sideAttributes,
     technicalAttributes,
-    metaTitle: `${row.urun_adi || ""} | PrimeSec Teknoloji`,
-    metaDescription: `${row.urun_adi || ""} — ${row.kategori_alt || row.kategori_ana || ""} kategorisinde ${row.marka || ""} ürünü. Teknik özellikler için inceleyin.`,
+    metaTitle: searchTitle(row.urun_adi || row.stok_kodu || ""),
+    metaDescription: row.short_description?.trim() ? excerpt(row.short_description) : undefined,
   };
 }
 
@@ -1252,18 +1229,8 @@ export const getOksidProducts = cache(
     try {
       const supabase = getSupabase();
       if (!supabase) return [];
-      const { data, error } = await supabase
-        .from("oksid_urunler")
-        .select("*")
-        .eq("is_active", true)
-        .order("kategori_ana", { ascending: true })
-        .order("urun_adi", { ascending: true });
-
-      if (error || !data) {
-        console.warn("[getOksidProducts] Supabase error or empty:", error);
-        return [];
-      }
-
+      const data = await readPages((from,to)=>supabase.from("oksid_urunler").select("*")
+        .eq("is_active",true).order("kategori_ana").order("urun_adi").order("id").range(from,to));
       return (data as any[]).map(normalizeOksidRow);
     } catch (err) {
       console.error("Error in getOksidProducts:", err);
@@ -1665,3 +1632,139 @@ export const getHomepageFaqs = cache(
     }
   }
 );
+
+
+type FeaturedRow = {
+  slug: string;
+  title?: string;
+  image_url?: string;
+  categories?: { name: string };
+  brands?: { name: string };
+  urun_adi?: string;
+  marka?: string;
+  kategori_ana?: string;
+  kategori_alt?: string;
+  resimler?: string[];
+};
+
+type ProductCard = Pick<Product, "slug" | "name" | "brand" | "category" | "image">;
+
+export async function getHomepageProductCards(): Promise<ProductCard[]> {
+  const refs = await getHomepageFeaturedProducts();
+  const supabase = getSupabase();
+  const cards = new Map<string, ProductCard>();
+  if (supabase && refs.length) {
+    // The editor stores slugs. Each catalog has its own slug namespace.
+    await Promise.all((["local", "oksid"] as const).map(async (source) => {
+      const slugs = refs.filter(ref => ref.source_type === source).map(ref => ref.source_id);
+      if (!slugs.length) return;
+      const local = source === "local";
+      const { data, error } = await supabase
+        .from(local ? "products" : "oksid_urunler")
+        .select(local
+          ? "slug,title,image_url,categories(name),brands(name)"
+          : "slug,urun_adi,marka,kategori_ana,kategori_alt,resimler")
+        .eq("is_active", true)
+        .in("slug", slugs);
+      if (error) {
+        console.warn("Featured products unavailable", source, error.message);
+        return;
+      }
+      const rows: FeaturedRow[] = data ?? [];
+      for (const row of rows) {
+        cards.set(source + ":" + row.slug, {
+          slug: row.slug,
+          name: (local ? row.title : row.urun_adi) || "",
+          brand: (local ? row.brands?.name : row.marka) || "PrimeSec",
+          category: local ? row.categories?.name || "Güvenlik Sistemleri" : row.kategori_alt || row.kategori_ana || "Diğer",
+          image: (local ? row.image_url : row.resimler?.[0]) || "/images/alarm-sistemi.svg",
+        });
+      }
+    }));
+  }
+  const selected = refs.map(ref => cards.get(ref.source_type + ":" + ref.source_id))
+    .filter((card): card is ProductCard => Boolean(card));
+  return supabase || selected.length ? selected : staticProducts.map(({ slug, name, brand, category, image }) =>
+    ({ slug, name, brand, category, image }));
+}
+
+
+// Only fetch visible card fields from the current category, in slug order.
+// Wrap around for the last models instead of linking every page to the first four.
+export async function getRelatedOksidCards(slug: string, category: string, subcategory?: string) {
+  const supabase = getSupabase();
+  if (!supabase || !(subcategory || category)) return [];
+  const query = () => supabase.from("oksid_urunler")
+    .select("slug,urun_adi,stok_kodu,kategori_ana,kategori_alt,marka,resimler,short_description,garanti_ay,technical_attributes,show_specs")
+    .eq("is_active", true)
+    .eq(subcategory ? "kategori_alt" : "kategori_ana", subcategory || category)
+    .order("slug");
+  const next = await query().gt("slug", slug).limit(4);
+  if (next.error) {
+    console.warn("Related products unavailable", next.error.message);
+    return [];
+  }
+  const rows = [...next.data];
+  if (rows.length < 4) {
+    const first = await query().lt("slug", slug).limit(4 - rows.length);
+    if (first.data) rows.push(...first.data);
+  }
+  return rows.map(normalizeOksidRow);
+}
+
+
+export const getPublishedProjects = cache(async () => {
+  const db = getSupabase();
+  if (!db) return [];
+  const { data, error } = await db.from("projects").select("*")
+    .eq("status", "published").order("sort_order").order("updated_at", { ascending: false });
+  if (error) {
+    console.warn("Project listing unavailable", error.message);
+    return [];
+  }
+  return (data as Record<string, unknown>[]).flatMap(row => {
+    const field = (key: string) => String(row[key] || "").trim();
+    const slug = field("slug");
+    const title = field("title");
+    const content = field("content");
+    const summary = field("summary") || excerpt(content);
+    if (!slug || slug.includes("/") || !title || !summary) return [];
+    const images = [field("image_url"), ...(Array.isArray(row.gallery) ? row.gallery : [])]
+      .filter((img): img is string => typeof img === "string" && /^(?:https:\/\/|\/(?!\/))/.test(img));
+    return [{ slug, title, summary, content, images: [...new Set(images)], location: field("location"),
+      alt: field("image_alt") || title, metaTitle: field("meta_title") || searchTitle(title),
+      description: field("meta_description") || summary, canonicalUrl: field("canonical_url"),
+      robotsIndex: field("robots_index") || "index", robotsFollow: field("robots_follow") || "follow",
+      sitemapInclude: row.sitemap_include !== false, redirectTo: field("redirect_to") }];
+  });
+});
+
+
+export const getOksidCardIndex = cache(async () => {
+  const db = getSupabase();
+  if (!db) return [];
+  const data = await readPages((from,to)=>db.from("oksid_urunler")
+    .select("id,slug,urun_adi,stok_kodu,kategori_ana,kategori_alt,marka,resimler,short_description,features,garanti_ay,kdv")
+    .eq("is_active",true).order("kategori_ana").order("urun_adi").order("id").range(from,to));
+  return data.map((row: any) => ({
+    id: row.id, slug: row.slug, name: row.urun_adi || row.stok_kodu, code: row.stok_kodu,
+    category: row.kategori_ana || "", categoryAlt: row.kategori_alt || "", brand: row.marka || "",
+    usage: [row.kategori_alt || row.kategori_ana].filter(Boolean),
+    features: Array.isArray(row.features) && row.features.length ? row.features : [
+      {title:"Garanti",description:row.garanti_ay > 0 ? row.garanti_ay + " Ay" : "Belirtilmemiş"},
+      {title:"Marka",description:row.marka || "—"}, {title:"KDV",description:"%" + (row.kdv ?? 18)}
+    ],
+    tags: [row.kategori_ana, row.kategori_alt, row.marka].filter(Boolean),
+    image: row.resimler?.[0] || "/images/alarm-sistemi.svg", description: row.short_description || "",
+  }));
+});
+
+export const activeCatalogBrands = unstable_cache(async () => {
+  const db = getSupabase();
+  if (!db) return catalogBrands(staticProducts.map(p=>p.brand));
+  const [local,xml] = await Promise.all([
+    readPages((from,to)=>db.from("products").select("brands(name)").eq("is_active",true).order("id").range(from,to)),
+    readPages((from,to)=>db.from("oksid_urunler").select("marka").eq("is_active",true).order("id").range(from,to))
+  ]);
+  return catalogBrands([...local.map((p:any)=>p.brands?.name || "PrimeSec"),...xml.map((p:any)=>p.marka)]);
+}, ["active-catalog-brands"], {revalidate:3600,tags:["catalog-brands"]});

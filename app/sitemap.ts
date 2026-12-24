@@ -2,6 +2,7 @@ import type { MetadataRoute } from "next";
 import { isIndexableEntry, resolveCanonicalUrl } from "@/lib/seo";
 import { catalogPagePath, catalogPageSize, getIndexableCatalogProducts } from "@/lib/search-catalog";
 import {
+  getPublishedProjects,
   getServices,
   getBlogPosts,
   getServiceAreas,
@@ -11,12 +12,13 @@ import {
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, services, posts, locations, corporate] = await Promise.all([
+  const [products, services, posts, locations, corporate, projects] = await Promise.all([
     getIndexableCatalogProducts(),
     getServices(),
     getBlogPosts(),
     getServiceAreas(),
     getCorporatePages(),
+    getPublishedProjects(),
   ]);
 
   const entries = new Map<string, MetadataRoute.Sitemap[number]>();
@@ -29,6 +31,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   for (const { path } of products) {
     entries.set(path, { url: resolveCanonicalUrl(path) });
+  }
+
+  for (const project of projects) {
+    const path = "/projeler/" + project.slug;
+    if (isIndexableEntry(project, path)) entries.set(path, { url: resolveCanonicalUrl(path) });
   }
 
   // Use the same order as each public route when two records share a slug.

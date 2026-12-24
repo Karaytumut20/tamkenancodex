@@ -23,3 +23,12 @@ export function slugify(value: string) {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/(^-|-$)+/g, "");
 }
+
+export function catalogBrands(names: string[]) {
+  const brands = new Map<string,string>();
+  for (const name of names) {
+    const key = slugify(name || "");
+    if (key && !brands.has(key)) brands.set(key,name.trim());
+  }
+  return [...brands.values()].sort((a,b)=>a.localeCompare(b,"tr"));
+}

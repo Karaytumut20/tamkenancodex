@@ -2,16 +2,14 @@ import Link from "next/link";
 import { Mail, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/ui/Container";
 import { Logo } from "@/components/layout/Logo";
-import { brands } from "@/data/products";
+import { slugify } from "@/lib/slug";
+import { activeCatalogBrands } from "@/lib/db";
 import { locations } from "@/data/locations";
 import { bayifiProfileUrl } from "@/data/site";
-import { getServices, getSiteSettings, type SiteSettings } from "@/lib/db";
+import { getSiteSettings, type SiteSettings } from "@/lib/db";
 
 export async function Footer() {
-  const [settings, services] = await Promise.all([
-    getSiteSettings(),
-    getServices(),
-  ]);
+  const [settings,brands] = await Promise.all([getSiteSettings(), activeCatalogBrands().catch(()=>[])]);
   const footerServices = [
     { label: "CCTV Kamera", href: "/kamera-sistemleri/cctv-kamera" },
     { label: "Hırsız Alarm", href: "/alarm-sistemleri" },
@@ -62,7 +60,7 @@ export async function Footer() {
             />
             <FooterColumn
               title="Markalar"
-              links={brands.slice(0, 10).map((brand) => ({ label: brand, href: `/urunler?marka=${brand}` }))}
+              links={brands.slice(0, 10).map((brand) => ({ label: brand, href: `/urunler?marka=${slugify(brand)}` }))}
             />
             <FooterColumn
               title="Hizmet Bölgeleri"
@@ -80,6 +78,7 @@ export async function Footer() {
           <p>© 2026 {settings.name}. Tüm hakları saklıdır.</p>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
             <Link href="/hakkimizda" className="hover:text-primary-300">Hakkımızda</Link>
+            <Link href="/sikca-sorulan-sorular" className="hover:text-primary-300">Sıkça Sorulan Sorular</Link>
             <Link href="/kvkk" className="hover:text-primary-300">KVKK</Link>
             <Link href="/gizlilik-politikasi" className="hover:text-primary-300">Gizlilik Politikası</Link>
             <Link href="/cerez-politikasi" className="hover:text-primary-300">Çerez Politikası</Link>
@@ -93,8 +92,8 @@ export async function Footer() {
 function FooterContact({ settings }: { settings: SiteSettings }) {
   return (
     <div className="mt-4 grid gap-2 text-sm text-[#b8c7dd] sm:grid-cols-2 md:mt-5 md:grid-cols-1 md:gap-3">
-      <p className="flex gap-2"><Phone className="h-4 w-4 text-primary-300" /> {settings.phone}</p>
-      <p className="flex gap-2"><Mail className="h-4 w-4 text-primary-300" /> {settings.email}</p>
+      <a href={`tel:${settings.phone.replace(/[^+\d]/g, "")}`} className="flex gap-2"><Phone className="h-4 w-4 text-primary-300" /> {settings.phone}</a>
+      <a href={`mailto:${settings.email}`} className="flex gap-2"><Mail className="h-4 w-4 text-primary-300" /> {settings.email}</a>
       <p className="flex gap-2 sm:col-span-2 md:col-span-1"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary-300" /> {settings.address}</p>
     </div>
   );

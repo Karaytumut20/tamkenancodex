@@ -1,4 +1,7 @@
 "use server";
+import { archiveProduct } from "@/app/admin/products/actions";
+import { refreshCatalog } from "./catalog";
+
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -141,6 +144,7 @@ function parseValue(field: AdminField, formData: FormData) {
       .filter(Boolean);
   }
   if (field.type === "json") {
+    if (field.name === "json_ld") return JSON.parse(value);
     try {
       return parseHumanStructuredField(field, value);
     } catch (error) {
@@ -518,11 +522,38 @@ export async function deleteQuickProductCategory(input: {
   return { success: true };
 }
 
+function refreshPublicContent(key: string, slug: unknown) {
+  if (!["brands", "products", "oksidProducts", "blog", "projects", "services", "serviceAreas", "pages"].includes(key)) return;
+  revalidatePath("/sitemap.xml");
+  revalidatePath("/llms.txt");
+  if (key === "blog") revalidatePath("/rss.xml");
+  if (key === "projects") {
+    revalidatePath("/referanslarimiz");
+    revalidatePath("/projeler/[slug]", "page");
+  }
+  if (key === "products" || key === "oksidProducts" || key === "brands") {
+    refreshCatalog();
+  }
+  if (typeof slug === "string" && (key === "serviceAreas" || key === "pages")) revalidatePath("/" + slug);
+}
+
 async function normalizePayload(resourceKey: string, table: string, id: string | null, payload: Record<string, unknown>) {
   const hasSlug = "slug" in payload;
   const currentSlug = typeof payload.slug === "string" ? payload.slug.trim() : "";
 
-  if (hasSlug && !currentSlug) {
+  if (resourceKey === "products") {
+    const slug = slugify(currentSlug || String(payload.title || ""));
+    if (!slug || slug === "katalog") throw new Error("Geçerli ve boşta bir ürün adresi girin.");
+    payload.slug = slug;
+    payload.sku = String(payload.sku || "").trim() || null;
+    if (payload.warranty_months == null) {
+      payload.warranty_months = 0;
+    }
+    if (typeof payload.warranty_months === "number" &&
+        (!Number.isInteger(payload.warranty_months) || payload.warranty_months < 0 || payload.warranty_months > 2147483647)) {
+      throw new Error("Garanti süresini ay olarak, sıfır veya pozitif bir tam sayı girin.");
+    }
+  } else if (hasSlug && !currentSlug) {
     const source =
       typeof payload.title === "string" && payload.title ? payload.title :
       typeof payload.name === "string" && payload.name ? payload.name :
@@ -554,16 +585,6 @@ async function normalizePayload(resourceKey: string, table: string, id: string |
       payload.name = "";
     }
 
-    // A newly-created brand is intended for the public brand strip by default.
-    // Without this, an unchecked/omitted checkbox stores false and the public
-    // query deliberately filters the brand out.
-    if (id === null) {
-      payload.is_active = true;
-    }
-  }
-
-  if (resourceKey === "references" && id === null && payload.is_active === false) {
-    payload.is_active = true;
   }
 
   if ("sort_order" in payload && (payload.sort_order === null || payload.sort_order === undefined)) {
@@ -596,18 +617,15 @@ async function normalizePayload(resourceKey: string, table: string, id: string |
   }
 
   if (resourceKey === "products") {
-    if (payload.is_active === false && id === null) {
-      payload.is_active = true;
-    }
-
     if ("categories_list" in payload) {
       const selectedCats = Array.isArray(payload.categories_list) ? (payload.categories_list as string[]) : [];
       const supabase = createSupabaseServiceClient();
-      const { data: productCategories } = await supabase
+      const { data: productCategories, error: categoryError } = await supabase
         .from("categories")
         .select("id, name")
         .eq("type", "product");
 
+      if (categoryError) throw new Error("Ürün kategorileri okunamadı.");
       // Kategori seçimlerini etiketlerde de tut; böylece çoklu kategori yapısı
       // mevcut ürün şemasıyla geriye dönük uyumlu kalır.
       const categoryTagReplacements =
@@ -649,16 +667,11 @@ async function normalizePayload(resourceKey: string, table: string, id: string |
       delete payload.__category_tag_replacements;
     }
   }
-  if (resourceKey === "oksidProducts") {
-    revalidatePath("/urunler", "layout");
-  }
 
+
+  if ("image_alt" in payload && !payload.image_alt && payload.title) payload.image_alt = payload.title;
   if (resourceKey === "blog") {
-    // Public blog queries intentionally show only published records. Make a new
-    // admin-created article immediately visible unless the editor chose Draft.
-    if (id === null && !payload.status) {
-      payload.status = "published";
-    }
+    if (!payload.status) payload.status = "draft";
     if (payload.status === "published" && !payload.published_at) {
       payload.published_at = new Date().toISOString();
     }
@@ -677,8 +690,20 @@ export async function saveResource(resourceKey: string, id: string | null, formD
   await requireAdmin(resource.roles);
 
   const supabase = await createSupabaseServerClient();
+  if (id && !resource.canEdit) throw new Error("Düzenleme izni yok.");
+  if (!id && !resource.canCreate) throw new Error("Yeni kayıt açılamaz.");
   const rawPayload = getPayload(resource.fields, formData);
+  if (resourceKey === "oksidProducts") delete rawPayload.stok_kodu;
+  if (id && !formData.has("json_ld")) delete rawPayload.json_ld;
+  if (resourceKey === "blog" && rawPayload.status === "published" && !String(rawPayload.content || "").trim())
+    throw new Error("Yayınlamak için yazı içeriğini ekleyin.");
   if (resourceKey === "products") {
+    if (rawPayload.is_active && (!String(rawPayload.sku || "").trim() || !String(rawPayload.image_url || "").trim() ||
+        !(String(rawPayload.short_description || "").trim() || (Array.isArray(rawPayload.technical_attributes) && rawPayload.technical_attributes.length))))
+    {
+      const previous = id ? await supabase.from("products").select("is_active").eq("id",id).maybeSingle() : null;
+      if (!previous?.data?.is_active) throw new Error("Yayın için ürün kodu, görsel ve ürün bilgisi gerekli.");
+    }
     const rawCategoryTagReplacements = formData.get("__category_tag_replacements");
     if (typeof rawCategoryTagReplacements === "string" && rawCategoryTagReplacements) {
       try {
@@ -693,7 +718,7 @@ export async function saveResource(resourceKey: string, id: string | null, formD
     ? supabase.from(resource.table).update(payload).eq("id", id)
     : supabase.from(resource.table).insert(payload);
 
-  const { error } = await query;
+  const { error } = id ? await query.select("id").single() : await query;
   if (error) {
     if (isMissingTableError(error.message)) {
       redirect(`${resource.path}?setup=missing-table`);
@@ -701,6 +726,7 @@ export async function saveResource(resourceKey: string, id: string | null, formD
     throw new Error(error.message);
   }
 
+  refreshPublicContent(resourceKey, payload.slug);
   revalidatePath(resource.path);
   if (resourceKey === "products") {
     revalidatePath("/urunler");
@@ -736,8 +762,9 @@ export async function deleteResource(resourceKey: string, id: string) {
   await requireAdmin(resource.roles);
 
   const supabase = await createSupabaseServerClient();
+  if (resourceKey === "products") return archiveProduct(id, "product");
   let deletedSlug: string | null = null;
-  if (resourceKey === "blog" || resourceKey === "services") {
+  if (["blog", "services", "serviceAreas", "pages"].includes(resourceKey)) {
     const { data } = await supabase
       .from(resource.table)
       .select("slug")
@@ -750,6 +777,7 @@ export async function deleteResource(resourceKey: string, id: string) {
     if (isMissingTableError(error.message)) return;
     throw new Error(error.message);
   }
+  refreshPublicContent(resourceKey, deletedSlug);
   revalidatePath(resource.path);
   if (resourceKey === "services") {
     revalidatePath("/");

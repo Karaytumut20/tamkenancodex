@@ -22,10 +22,11 @@ import { PageHero } from "@/components/templates/PageHero";
 import { ProductCard } from "@/components/products/ProductCard";
 import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
-import { businessCameraPath, siteConfig } from "@/data/site";
+import { siteConfig } from "@/data/site";
 import { breadcrumbSchema, faqSchema, organizationId } from "@/data/schemas";
+import { areaPlans } from "@/data/area-plans";
 import { serviceGuidance } from "@/data/service-guidance";
-import { getServiceProducts, type ServicePage } from "@/data/services";
+import { type ServicePage } from "@/data/services";
 import { resolveCanonicalUrl } from "@/lib/seo";
 import { whatsappUrl } from "@/lib/whatsapp";
 
@@ -48,6 +49,7 @@ export function ServiceTemplate({
   kind = "service",
   featuredProducts = [],
   whatsappPhone,
+  publishedGuides,
 }: {
   page: ServicePage & {
     heroTitle?: string;
@@ -61,13 +63,18 @@ export function ServiceTemplate({
   kind?: "service" | "location" | "corporate";
   featuredProducts?: any[];
   whatsappPhone: string;
+  publishedGuides: string[];
 }) {
-  const products = featuredProducts.length > 0 ? featuredProducts : getServiceProducts(page.category);
+  const products = featuredProducts;
   const href = `/${page.slug}`;
   const canonical = resolveCanonicalUrl(href, page.canonicalUrl);
   const guidance = serviceGuidance[page.slug];
+  const areaPlan = kind === "location" ? areaPlans[page.slug] : undefined;
+  const serviceLink = page.slug.includes("kamera") ? "/kamera-sistemleri"
+    : page.slug.includes("alarm") ? "/alarm-sistemleri" : "/kendi-sistemini-tasarla";
   const crumbs = [
-    ...(href === businessCameraPath ? [{ label: "Kamera Sistemleri", href: "/kamera-sistemleri" }] : []),
+    ...(href.startsWith("/kamera-sistemleri/") ? [{ label: "Kamera Sistemleri", href: "/kamera-sistemleri" }] : []),
+    ...(href.startsWith("/alarm-sistemleri/") ? [{ label: "Alarm Sistemleri", href: "/alarm-sistemleri" }] : []),
     { label: page.title, href },
   ];
   const visuals = getServiceVisuals(page.category);
@@ -86,8 +93,9 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`, whatsappPhone);
       "@id": `${canonical}#service`,
       name: page.title,
       description: page.description,
+      serviceType: page.category,
       provider: { "@id": organizationId },
-      areaServed: page.areaServed ?? (kind === "location" ? page.title.split(" ")[0] : undefined),
+      areaServed: page.areaServed ?? (kind === "location" ? page.title.split(" ")[0] : ["İstanbul", "Kocaeli"]),
       url: canonical,
     },
     breadcrumbSchema([
@@ -100,7 +108,7 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`, whatsappPhone);
   const copy = buildServiceCopy(page, kind);
   const introParagraphs = page.introContent
     ? page.introContent.split("\n\n").map((p) => p.trim()).filter(Boolean)
-    : copy.overview;
+    : areaPlan ? [areaPlan[1]] : copy.overview;
 
   const deepDiveBlocks = page.deepDive && page.deepDive.length === 3
     ? page.deepDive
@@ -127,7 +135,7 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`, whatsappPhone);
             </div>
             
             <h2 className="text-3xl md:text-4xl font-extrabold tracking-tight text-ink leading-tight">
-              {page.introTitle || `${page.title} nasıl planlanmalı?`}
+              {page.introTitle || (!page.introContent && areaPlan?.[0]) || `${page.title} nasıl planlanmalı?`}
             </h2>
             
             <div className="space-y-5 text-[17px] leading-8 text-ink-muted">
@@ -137,6 +145,11 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`, whatsappPhone);
                 </p>
               ))}
             </div>
+            {areaPlan && (
+              <Link href={serviceLink} className="inline-block font-semibold text-primary-700 underline underline-offset-4">
+                {serviceLink === "/kamera-sistemleri" ? "Kamera sistemlerini karşılaştırın" : serviceLink === "/alarm-sistemleri" ? "Alarm sistemlerini inceleyin" : "Güvenlik sisteminizi planlayın"}
+              </Link>
+            )}
             {guidance && (
               <div className="space-y-3 border-t border-border pt-6">
                 <h3 className="text-xl font-bold text-ink">{guidance.title}</h3>
@@ -155,7 +168,7 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`, whatsappPhone);
                   </div>
                 )}
                 <ul className="flex flex-wrap gap-x-5 gap-y-3">
-                  {[guidance.link, ...(guidance.related ?? [])].map(({ href, label }) => (
+                  {[guidance.link, ...(guidance.related ?? [])].filter(({ href }) => !href.startsWith("/blog/") || publishedGuides.includes(href)).map(({ href, label }) => (
                     <li key={href}>
                       <Link href={href} className="font-semibold text-primary-700 underline underline-offset-4">{label}</Link>
                     </li>

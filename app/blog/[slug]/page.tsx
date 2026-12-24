@@ -1,3 +1,4 @@
+import { PlanningTool } from "@/components/blog/PlanningTool";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -16,7 +17,7 @@ import { ButtonLink } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { siteConfig } from "@/data/site";
 import { buildMetadata, resolveCanonicalUrl } from "@/lib/seo";
-import { getBlogPostBySlug, getProducts } from "@/lib/db";
+import { getBlogPostBySlug, getProducts, getOksidCardIndex } from "@/lib/db";
 import { breadcrumbSchema, faqSchema, organizationId } from "@/data/schemas";
 import { serviceGuidance } from "@/data/service-guidance";
 
@@ -30,11 +31,18 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = await getBlogPostBySlug(slug);
   if (!post) return {};
+  const recording = slug === "guvenlik-kamerasi-kayit-suresi-nasil-hesaplanir";
+  const store = slug === "magaza-hirsiz-alarm-sistemi-nasil-secilir";
   return buildMetadata({
-    title: post.metaTitle || `${post.title} | PrimeSec Teknoloji`,
-    description: post.description,
+    title: recording && post.metaTitle === "Kamera Kayıt Süresi Nasıl Hesaplanır? | PrimeSec"
+      ? "Kamera Kayıt Süresi Hesaplama | Disk Kaç Gün Kaydeder?"
+      : store && post.metaTitle === "Mağaza Hırsız Alarm Sistemi Seçim Rehberi"
+      ? "Mağaza Alarm Sistemi Seçimi | Sensörler ve Kurulum"
+      : post.metaTitle || `${post.title} | PrimeSec Teknoloji`,
+    description: recording && post.description.startsWith("Güvenlik kamerası kayıt süresini kamera sayısı") ? "Diskiniz kaç gün kayıt tutar? Kamera sayısı, veri hızı ve disk kapasitesini girin. Hedef kayıt süresi için gereken TB değerini hemen hesaplayın." : post.description,
     path: `/blog/${post.slug}`,
     image: post.image,
+    article: { publishedTime: post.date, modifiedTime: post.updatedAt, section: post.category },
     robotsIndex: post.robotsIndex,
     robotsFollow: post.robotsFollow,
     canonicalUrl: post.canonicalUrl,
@@ -60,8 +68,16 @@ export default async function BlogDetailPage({
   const canonical = resolveCanonicalUrl(path, post.canonicalUrl);
   const relatedService = Object.entries(serviceGuidance).find(([, guide]) => guide?.link.href === path)?.[0];
 
-  const allProducts = await getProducts();
-  const dbProducts = allProducts.slice(0, 3);
+  const recording = slug === "guvenlik-kamerasi-kayit-suresi-nasil-hesaplanir";
+  const cost = slug === "kamera-sistemi-kurulum-maliyeti";
+  const alarm = /alarm/.test(slug) && !/yangin/.test(slug);
+  const camera = /kamera|nvr|dvr/.test(slug);
+  const allProducts = (await Promise.all([getProducts(), getOksidCardIndex()])).flat();
+  const terms = new Set((post.title + " " + post.category).toLocaleLowerCase("tr-TR").match(/[a-zçğıöşü0-9]{3,}/g));
+  const dbProducts = allProducts.filter(product => {
+    const topic = [product.name, product.brand, product.category].join(" ").toLocaleLowerCase("tr-TR");
+    return [...terms].some(term => !/^(sistem|güvenlik|için|nasıl|ürün)/.test(term) && topic.includes(term));
+  }).slice(0, 3);
 
   return (
     <>
@@ -119,15 +135,16 @@ export default async function BlogDetailPage({
             </span>
           </div>
 
+          {(recording || cost) && <PlanningTool key={slug} cost={cost} />}
           {/* Premium Image Container */}
           <div className="relative group">
             <div className="absolute inset-0 bg-white rounded-[40px] blur-2xl -z-10" />
             <div className="relative h-[360px] md:h-[500px] overflow-hidden rounded-[40px] border border-border bg-white p-6 md:p-10 flex items-center justify-center">
               <Image
                 src={post.image}
-                alt={post.title}
+                alt={post.imageAlt || post.title}
                 fill
-                priority
+                priority={!recording && !cost}
                 sizes="(min-width: 768px) 1120px, 100vw"
                 className="object-contain p-10 md:p-16 group-hover:scale-102 transition-transform duration-500"
               />
@@ -150,7 +167,7 @@ export default async function BlogDetailPage({
                     href="#dogru-secim"
                     className="hover:text-primary-600 transition-colors flex items-center gap-1"
                   >
-                    <ArrowRight className="h-3 w-3 shrink-0" /> Doğru seçim
+                    <ArrowRight className="h-3 w-3 shrink-0" /> Yazı içeriği
                   </a>
                 </li>
                 <li>
@@ -161,22 +178,20 @@ export default async function BlogDetailPage({
                     <ArrowRight className="h-3 w-3 shrink-0" /> Kurulum planı
                   </a>
                 </li>
-                <li>
-                  <a
-                    href="#sss"
-                    className="hover:text-primary-600 transition-colors flex items-center gap-1"
-                  >
-                    <ArrowRight className="h-3 w-3 shrink-0" /> Sık Sorulan
-                    Questions
-                  </a>
-                </li>
+                {post.faqs.length > 0 && (
+                  <li>
+                    <a href="#sss" className="hover:text-primary-600 transition-colors flex items-center gap-1">
+                      <ArrowRight className="h-3 w-3 shrink-0" /> Sıkça Sorulan Sorular
+                    </a>
+                  </li>
+                )}
               </ol>
             </aside>
 
             {/* Main Text Content */}
             <div className="prose prose-lg max-w-none prose-p:text-ink-muted prose-p:leading-8 prose-headings:text-ink prose-headings:font-black prose-a:text-primary-600">
               <h2 id="dogru-secim" className="scroll-mt-28">
-                Doğru güvenlik sistemi nasıl seçilir?
+                {post.title}
               </h2>
               {post.body.map((paragraph: string, index: number) => (
                 <p key={index}>{paragraph}</p>
@@ -186,16 +201,17 @@ export default async function BlogDetailPage({
               )}
 
               <h2 id="kurulum" className="scroll-mt-28">
-                Kurulum ve destek neden önemlidir?
+                Kurulum planı ve ilgili rehberler
               </h2>
-              <p>
-                Kaliteli cihazlar ancak doğru konumlandırma, temiz kablolama,
-                stabil network ve anlaşılır kullanım eğitimiyle gerçek değer
-                üretir. PrimeSec olarak biz, yalnızca ürün satmıyor; baştan sona
-                çalışan bir mühendislik hizmeti teslim ediyoruz.
-              </p>
+              <ul className="space-y-3">
+                {camera && !recording && <li><Link href="/blog/guvenlik-kamerasi-kayit-suresi-nasil-hesaplanir">Kayıt süresini hesaplayın</Link></li>}
+                {camera && !cost && <li><Link href="/blog/kamera-sistemi-kurulum-maliyeti">Kamera kurulum bütçesini hesaplayın</Link></li>}
+                {camera && slug !== "nvr-dvr-karsilastirma-mevcut-kameralar" && <li><Link href="/blog/nvr-dvr-karsilastirma-mevcut-kameralar">NVR ve DVR seçeneklerini karşılaştırın</Link></li>}
+                {alarm && slug !== "kablolu-kablosuz-alarm-maliyet-karsilastirmasi" && <li><Link href="/blog/kablolu-kablosuz-alarm-maliyet-karsilastirmasi">Alarm sisteminin üç yıllık maliyetini karşılaştırın</Link></li>}
+                <li><Link href={alarm ? "/alarm-sistemleri" : camera ? "/kamera-sistemleri" : "/iletisim"}>{alarm ? "Alarm kurulumu" : camera ? "Kamera sistemi kurulumu" : "Keşif ve teknik destek"}</Link></li>
+              </ul>
 
-              {/* FAQ Section */}
+              {post.faqs.length > 0 && <>
               <h2 id="sss" className="scroll-mt-28 flex items-center gap-2">
                 <HelpCircle className="h-6 w-6 text-primary-600 shrink-0" />{" "}
                 Sıkça Sorulan Sorular
@@ -216,7 +232,9 @@ export default async function BlogDetailPage({
                 ))}
               </div>
 
-              {/* Recommended Products Block */}
+              </>}
+
+              {dbProducts.length > 0 && <>
               <h2 className="mt-16 flex items-center gap-2">
                 <Cpu className="h-6 w-6 text-primary-600 shrink-0" /> İlgili
                 Güvenlik Çözümleri
@@ -243,6 +261,8 @@ export default async function BlogDetailPage({
                   </Link>
                 ))}
               </div>
+
+              </>}
 
               {/* CTA Button */}
               <div className="mt-12 not-prose pt-8 border-t border-slate-100">

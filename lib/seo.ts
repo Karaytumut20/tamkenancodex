@@ -15,6 +15,7 @@ type SeoInput = {
   twitterTitle?: string;
   twitterDescription?: string;
   twitterImage?: string;
+  article?: { publishedTime: string; modifiedTime?: string; section?: string };
 };
 
 export function resolveCanonicalUrl(path: string, canonicalUrl?: string) {
@@ -45,6 +46,7 @@ export function resolveCanonicalUrl(path: string, canonicalUrl?: string) {
 }
 
 type SearchEntry = {
+  isActive?: boolean;
   sitemapInclude?: boolean;
   robotsIndex?: string;
   redirectTo?: string;
@@ -58,7 +60,7 @@ export function resolveLegacyPath(path: string) {
 }
 
 export function isIndexableEntry(entry: SearchEntry, path: string) {
-  if (entry.sitemapInclude === false || entry.robotsIndex === "noindex" || entry.redirectTo || redirectedPaths.has(path)) {
+  if (entry.isActive === false || entry.sitemapInclude === false || entry.robotsIndex === "noindex" || entry.redirectTo || redirectedPaths.has(path)) {
     return false;
   }
 
@@ -81,6 +83,7 @@ export function buildMetadata({
   twitterTitle,
   twitterDescription,
   twitterImage,
+  article,
 }: SeoInput): Metadata {
   const url = resolveCanonicalUrl(path, canonicalUrl);
   const imageUrl = new URL(
@@ -92,7 +95,7 @@ export function buildMetadata({
   return {
     title,
     description,
-    alternates: { canonical: url },
+    alternates: { canonical: url, types: { "application/rss+xml": "/rss.xml" } },
     robots: {
       index: robotsIndex === "index",
       follow: robotsFollow === "follow",
@@ -103,13 +106,11 @@ export function buildMetadata({
       description: ogDescription || description,
       url,
       siteName: siteConfig.name,
-      type: "website",
+      ...(article ? { type: "article" as const, ...article } : { type: "website" as const }),
       images: [
         {
           url: mainImageUrl,
-          width: 1200,
-          height: 630,
-          alt: `${siteConfig.name} güvenlik sistemleri`,
+          alt: ogTitle || title,
         },
       ],
       locale: "tr_TR",

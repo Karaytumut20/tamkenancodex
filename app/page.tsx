@@ -13,7 +13,7 @@ import { Container } from "@/components/ui/Container";
 import { organizationId, websiteId } from "@/data/schemas";
 import { buildMetadata } from "@/lib/seo";
 import { businessCameraPath, siteConfig } from "@/data/site";
-import { getBlogPosts, getProducts, getOksidProducts, getSiteContentBlock, getHomepageFeaturedProducts, getHomepageServicesData, getHomepageFaqs, getSiteSettings } from "@/lib/db";
+import { getBlogPosts, getSiteContentBlock, getHomepageProductCards, getHomepageServicesData, getHomepageFaqs, getSiteSettings } from "@/lib/db";
 
 export const revalidate = 3600;
 
@@ -23,6 +23,9 @@ export const metadata = buildMetadata({
 });
 
 const installationLinks = [
+  { label: "Kamera kayıt süresi hesaplama", href: "/blog/guvenlik-kamerasi-kayit-suresi-nasil-hesaplanir" },
+  { label: "Kamera kurulum maliyeti hesaplama", href: "/blog/kamera-sistemi-kurulum-maliyeti" },
+  { label: "Kablolu ve kablosuz alarm maliyetleri", href: "/blog/kablolu-kablosuz-alarm-maliyet-karsilastirmasi" },
   { label: "İstanbul güvenlik kamerası kurulumu", href: "/istanbul-kamera-sistemleri" },
   { label: "İş yeri kamera sistemi kurulumu", href: businessCameraPath },
   { label: "Kocaeli güvenlik sistemleri", href: "/kocaeli-guvenlik-sistemleri" },
@@ -35,39 +38,14 @@ const installationLinks = [
 ];
 
 export default async function HomePage() {
-  const [dbPosts, localProducts, oksidProducts, heroContent, featuredRefs, servicesData, faqs, settings] = await Promise.all([
+  const [dbPosts, heroContent, featuredProducts, servicesData, faqs, settings] = await Promise.all([
     getBlogPosts(),
-    getProducts(),
-    getOksidProducts(),
     getSiteContentBlock("home.hero"),
-    getHomepageFeaturedProducts(),
+    getHomepageProductCards(),
     getHomepageServicesData(),
     getHomepageFaqs(),
     getSiteSettings()
   ]);
-
-  // Map featured product refs to actual product data
-  const allProductsMap = new Map();
-  localProducts.forEach(p => {
-    allProductsMap.set(p.slug, {
-      name: p.title || p.name || "",
-      slug: p.slug,
-      brand: p.brand || "PrimeSec",
-      category: p.category || "Diğer",
-      image: p.image || p.image_url || "/images/alarm-sistemi.svg"
-    });
-  });
-  oksidProducts.forEach((p: any) => {
-    allProductsMap.set(p.slug, {
-      name: p.name || "",
-      slug: p.slug,
-      brand: p.brand || "PrimeSec",
-      category: p.categoryAlt || p.category || "Diğer",
-      image: p.image || "/images/alarm-sistemi.svg"
-    });
-  });
-
-  const featuredProducts = featuredRefs.map((f: any) => allProductsMap.get(f.source_id)).filter(Boolean);
 
   return (
     <>
@@ -97,11 +75,11 @@ export default async function HomePage() {
         </Container>
       </section>
       <PlanBanner whatsappPhone={settings.whatsapp} />
-      <ProductCarousel initialProducts={featuredProducts.length > 0 ? featuredProducts : undefined} />
+      {featuredProducts.length > 0 && <ProductCarousel initialProducts={featuredProducts} />}
       <SystemBuilderCTA />
       <BrandChips />
       <WhyPrimeSec />
-      <FaqBlog initialBlogPosts={dbPosts} initialFaqs={faqs} whatsappPhone={settings.whatsapp} />
+      <FaqBlog initialBlogPosts={dbPosts.filter(post => !post.redirectTo && post.robotsIndex !== "noindex").slice(0, 6).map(({ slug, title, category, image }) => ({ slug, title, category, image }))} initialFaqs={faqs} whatsappPhone={settings.whatsapp} />
       <HomePopup
         active={settings.popupActive}
         title={settings.popupTitle}

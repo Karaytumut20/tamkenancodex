@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useRef } from "react";
+import { useAutoplay } from "./useAutoplay";
 import Image from "next/image";
 import Link from "next/link";
 import { Plus, ChevronRight, ChevronLeft } from "lucide-react";
@@ -8,11 +9,11 @@ import { cn } from "@/lib/cn";
 import { Container } from "@/components/ui/Container";
 import { ButtonLink } from "@/components/ui/Button";
 import { homeFaqs } from "@/data/faqs";
-import { blogPosts as staticBlogPosts, type BlogPost } from "@/data/blog";
+import type { BlogPost } from "@/data/blog";
 import { whatsappUrl } from "@/lib/whatsapp";
 
 interface FaqBlogProps {
-  initialBlogPosts?: BlogPost[];
+  initialBlogPosts: Pick<BlogPost, "slug" | "title" | "category" | "image">[];
   initialFaqs?: any[];
   whatsappPhone: string;
 }
@@ -22,7 +23,7 @@ export function FaqBlog({ initialBlogPosts, initialFaqs, whatsappPhone }: FaqBlo
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isMobile, setIsMobile] = useState(false);
 
-  const postsList = initialBlogPosts || staticBlogPosts;
+  const postsList = initialBlogPosts;
   const faqsList = initialFaqs && initialFaqs.length > 0 ? initialFaqs : homeFaqs;
 
   useEffect(() => {
@@ -41,18 +42,11 @@ export function FaqBlog({ initialBlogPosts, initialFaqs, whatsappPhone }: FaqBlo
     setCurrentIndex((prev) => (prev <= 0 ? maxIndex : prev - 1));
   };
 
-  const handleNext = useCallback(() => {
+  const blogRef = useRef<HTMLElement>(null);
+  const handleNext = () => {
     setCurrentIndex((prev) => (prev >= maxIndex ? 0 : prev + 1));
-  }, [maxIndex]);
-
-  // Autoplay effect
-  useEffect(() => {
-    if (maxIndex <= 0) return;
-    const timer = setInterval(() => {
-      handleNext();
-    }, 4000);
-    return () => clearInterval(timer);
-  }, [handleNext, maxIndex]);
+  };
+  useAutoplay(blogRef, maxIndex > 0, 4000, handleNext);
 
   return (
     <>
@@ -118,7 +112,7 @@ export function FaqBlog({ initialBlogPosts, initialFaqs, whatsappPhone }: FaqBlo
       </section>
 
       {/* Blog Section */}
-      <section className="bg-surface py-16 md:py-24 overflow-hidden">
+      <section ref={blogRef} className="bg-surface py-16 md:py-24 overflow-hidden">
         <Container>
           <div className="mb-8 flex items-end justify-between gap-4">
             <div>
@@ -149,7 +143,7 @@ export function FaqBlog({ initialBlogPosts, initialFaqs, whatsappPhone }: FaqBlo
             <div
               className="flex transition-transform duration-500 ease-in-out"
               style={{
-                transform: `translateX(-${currentIndex * (100 / itemsPerView)}%)`,
+                transform: `translateX(-${Math.min(currentIndex, maxIndex) * (100 / itemsPerView)}%)`,
               }}
             >
               {postsList.map((post) => (
@@ -159,6 +153,7 @@ export function FaqBlog({ initialBlogPosts, initialFaqs, whatsappPhone }: FaqBlo
                   style={{ flex: `0 0 ${100 / itemsPerView}%` }}
                 >
                   <Link
+                    prefetch={false}
                     href={`/blog/${post.slug}`}
                     className="group flex w-full flex-col overflow-hidden rounded-[24px] border border-white bg-white p-4 transition md:hover:border-cyan-500"
                   >

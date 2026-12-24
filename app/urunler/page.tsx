@@ -1,9 +1,11 @@
+import { JsonLd } from "@/components/seo/JsonLd";
+import { breadcrumbSchema } from "@/data/schemas";
 import Link from "next/link";
 import { PageHero } from "@/components/templates/PageHero";
 import { ProductGrid } from "@/components/products/ProductGrid";
 import { Container } from "@/components/ui/Container";
 import { buildMetadata } from "@/lib/seo";
-import { getProducts, getOksidProducts, getSiteSettings } from "@/lib/db";
+import { getProducts, getOksidCardIndex, getSiteSettings } from "@/lib/db";
 
 export const revalidate = 3600;
 
@@ -43,17 +45,13 @@ export default async function ProductsPage() {
   try {
     [dbProducts, oksidProducts] = await Promise.all([
       getProducts(),
-      getOksidProducts(),
+      getOksidCardIndex(),
     ]);
   } catch (err) {
     console.error("[ProductsPage] fetch error:", err);
   }
 
-  const allProducts = [...dbProducts, ...oksidProducts].filter(
-    (p) => 
-      p.category !== "Sarf Malzeme ve Aksesuarlar" && 
-      (p as any).categoryAlt !== "Sarf Malzeme ve Aksesuarlar"
-  );
+  const allProducts = [...new Map([...dbProducts,...oksidProducts].map(p=>[p.slug,p])).values()];
 
   // Only send fields used by the client-side grid. Product detail fields and
   // image galleries can add megabytes to the RSC payload for large catalogs.
@@ -83,10 +81,16 @@ export default async function ProductsPage() {
   const categories = uniqueCategories(
     gridProducts.map((product) => product.categoryAlt || product.category)
   );
+  const representatives = new Map<string,{name:string;slug:string}>();
+  for (const item of gridProducts) {
+    const category = item.categoryAlt || item.category;
+    if (category && !representatives.has(category)) representatives.set(category,item);
+  }
   const settings = await settingsPromise;
 
   return (
     <>
+      <JsonLd data={breadcrumbSchema([{ name: "Ana Sayfa", url: "/" }, { name: "Ürünler", url: "/urunler" }])} />
       <PageHero
         title="Tüm Ürünler"
         description="PrimeSec Teknoloji ürün kataloğunda alarm, kamera, akıllı ev, yangın, PDKS, kapı geçiş, araç takip, güvenlik ve depolama çözümlerini filtreleyerek inceleyin."
@@ -104,6 +108,15 @@ export default async function ProductsPage() {
             initialSubCategories={categories}
             whatsappPhone={settings.whatsapp}
           />
+          {representatives.size > 0 && <details className="mt-8 rounded-xl border bg-white p-5">
+            <summary className="cursor-pointer font-bold">Her kategoriden bir model inceleyin</summary>
+            <ul className="mt-4 grid gap-4 text-sm md:grid-cols-2">
+              {[...representatives].map(([category,item])=><li key={category}>
+                <strong className="block">{category}</strong>
+                <Link prefetch={false} href={"/urunler/"+item.slug} className="text-cyan-800 underline">{item.name}</Link>
+              </li>)}
+            </ul>
+          </details>}
         </Container>
       </section>
     </>

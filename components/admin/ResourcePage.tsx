@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import { AdminPageHeader } from "@/components/admin/AdminShell";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { ProtectedAdminPage } from "@/components/admin/ProtectedAdminPage";
@@ -59,6 +60,7 @@ export async function ResourceEditPage({
 }) {
   const { id } = await params;
   const row = await getResourceRow(resource, id);
+  if (!row || row.archived_at) notFound();
   return (
     <ProtectedAdminPage roles={resource.roles}>
       <AdminPageHeader title={`${resource.title} Düzenle`} description={resource.description} />

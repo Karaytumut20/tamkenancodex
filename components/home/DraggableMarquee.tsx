@@ -44,37 +44,17 @@ export function DraggableMarquee({ children }: { children: React.ReactNode }) {
     el.addEventListener("mouseenter", handleMouseEnter);
     el.addEventListener("mouseleave", handleMouseLeave);
 
-    // Centered Infinite Wrapping Logic
-    const handleScroll = () => {
-      const setWidth = container.scrollWidth / 3;
-      if (setWidth <= 0) return;
-
-      // Wrap-around boundaries
-      if (el.scrollLeft < 10) {
-        el.scrollLeft += setWidth;
-      } else if (el.scrollLeft > el.scrollWidth - el.clientWidth - 10) {
-        el.scrollLeft -= setWidth;
-      }
-    };
-
-    el.addEventListener("scroll", handleScroll);
-
     let currentScroll = el.scrollLeft;
     let lastSetScroll = Math.round(currentScroll);
-    let initialized = false;
-
+    let direction = 1;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const play = (time: number) => {
       const delta = time - lastTime;
       lastTime = time;
 
-      const setWidth = container.scrollWidth / 3;
-      if (!initialized && setWidth > 0) {
-        el.scrollLeft = setWidth;
-        currentScroll = setWidth;
-        lastSetScroll = Math.round(setWidth);
-        initialized = true;
-      }
-
+      const limit = el.scrollWidth - el.clientWidth;
+      if (el.scrollLeft >= limit) direction = -1;
+      if (el.scrollLeft <= 0) direction = 1;
       const isPausedAfterDrag = time < resumeTimeRef.current;
       const actualScroll = el.scrollLeft;
 
@@ -83,9 +63,9 @@ export function DraggableMarquee({ children }: { children: React.ReactNode }) {
         currentScroll = actualScroll;
       }
 
-      if (!isDraggingRef.current && !isHovered && !isPausedAfterDrag) {
+      if (limit > 0 && !reducedMotion.matches && !isDraggingRef.current && !isHovered && !isPausedAfterDrag) {
         const speed = 40; // Pixels per second auto-scroll speed
-        currentScroll += speed * (delta / 1000);
+        currentScroll += direction * speed * (Math.min(delta,50) / 1000);
         lastSetScroll = Math.round(currentScroll);
         el.scrollLeft = lastSetScroll;
       } else {
@@ -95,13 +75,18 @@ export function DraggableMarquee({ children }: { children: React.ReactNode }) {
       animationFrameId = requestAnimationFrame(play);
     };
 
-    animationFrameId = requestAnimationFrame(play);
+    const observer = new IntersectionObserver(([entry])=>{
+      cancelAnimationFrame(animationFrameId);
+      if (entry.isIntersecting && !reducedMotion.matches) animationFrameId = requestAnimationFrame(play);
+    });
+    observer.observe(el);
 
     return () => {
+      observer.disconnect();
       cancelAnimationFrame(animationFrameId);
       el.removeEventListener("mouseenter", handleMouseEnter);
       el.removeEventListener("mouseleave", handleMouseLeave);
-      el.removeEventListener("scroll", handleScroll);
+
     };
   }, []);
 
@@ -154,16 +139,6 @@ export function DraggableMarquee({ children }: { children: React.ReactNode }) {
     >
       <div ref={containerRef} className="flex w-max items-center gap-10 sm:gap-14 md:gap-20 px-8 py-4">
         {childrenArray}
-        {childrenArray.map((child, idx) =>
-          React.isValidElement(child)
-            ? React.cloneElement(child, { key: `copy1-${idx}` })
-            : child
-        )}
-        {childrenArray.map((child, idx) =>
-          React.isValidElement(child)
-            ? React.cloneElement(child, { key: `copy2-${idx}` })
-            : child
-        )}
       </div>
     </div>
   );

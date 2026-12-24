@@ -11,24 +11,11 @@ import { GoogleTag } from "@/components/seo/GoogleTag";
 import { siteConfig } from "@/data/site";
 import { getMenuItems, getSiteSettings, getMegaMenuData, type SiteSettings } from "@/lib/db";
 import { organizationId, organizationSchema, websiteId } from "@/data/schemas";
-import { Inter, Monoton } from "next/font/google";
+import "@fontsource-variable/inter";
+import "@fontsource/monoton/latin-400.css";
 import { unstable_cache } from "next/cache";
 
 const GOOGLE_ADS_ID = "AW-18335318483";
-
-const googleSans = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "700", "800"],
-  variable: "--font-google-sans",
-  display: "swap",
-});
-
-const monoton = Monoton({
-  subsets: ["latin"],
-  weight: ["400"],
-  variable: "--font-monoton",
-  display: "swap",
-});
 
 const getCachedSiteSettings = unstable_cache(getSiteSettings, ["site-settings-v1"], {
   revalidate: 3600,
@@ -37,8 +24,7 @@ const getCachedSiteSettings = unstable_cache(getSiteSettings, ["site-settings-v1
 
 const getCachedPublicChrome = unstable_cache(async () => {
   try {
-    const settings = await getSiteSettings();
-    const headerNavigation = await getMenuItems("header");
+    const [settings, headerNavigation] = await Promise.all([getSiteSettings(), getMenuItems("header")]);
     const knownMegaMenuKeys = headerNavigation
       .map((item) => item.menuKey)
       .filter((key): key is string => Boolean(key));
@@ -123,7 +109,7 @@ export default async function RootLayout({
   );
 
   return (
-    <html lang="tr" className={`${googleSans.variable} ${monoton.variable}`}>
+    <html lang="tr">
       <body>
         <a
           href="#main-content"

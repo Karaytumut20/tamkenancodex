@@ -3,13 +3,14 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { products as staticProducts, type Product } from "@/data/products";
+import { useRef, useState, type PointerEvent } from "react";
+import type { Product } from "@/data/products";
 
+import { useAutoplay } from "./useAutoplay";
 import { cn } from "@/lib/cn";
 
 interface ProductCarouselProps {
-  initialProducts?: Product[];
+  initialProducts: Pick<Product, "slug" | "name" | "brand" | "category" | "image">[];
 }
 
 export function ProductCarousel({ initialProducts }: ProductCarouselProps) {
@@ -17,21 +18,15 @@ export function ProductCarousel({ initialProducts }: ProductCarouselProps) {
   const [isDragging, setIsDragging] = useState(false);
   const scrollerRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ active: false, startX: 0, scrollLeft: 0, moved: false });
-
-  const productsList = initialProducts || staticProducts;
-
-  useEffect(() => {
-    if (paused) return;
-    const timer = window.setInterval(() => {
-      const node = scrollerRef.current;
-      if (!node) return;
-      const card = node.querySelector("a");
-      const cardWidth = card ? card.getBoundingClientRect().width : 280;
-      const gap = 16; // gap-4 is 16px
-      node.scrollBy({ left: cardWidth + gap, behavior: "smooth" });
-    }, 4200);
-    return () => window.clearInterval(timer);
-  }, [paused]);
+  useAutoplay(scrollerRef, !paused && !isDragging, 4200, () => {
+    const node = scrollerRef.current;
+    if (!node || node.scrollWidth <= node.clientWidth) return;
+    if (node.scrollLeft + node.clientWidth >= node.scrollWidth - 2) {
+      node.scrollTo({ left: 0, behavior: "smooth" });
+    } else {
+      handleNext();
+    }
+  });
 
   function handlePrev() {
     const node = scrollerRef.current;
@@ -55,7 +50,6 @@ export function ProductCarousel({ initialProducts }: ProductCarouselProps) {
     const node = scrollerRef.current;
     if (!node) return;
     drag.current = { active: true, startX: event.clientX, scrollLeft: node.scrollLeft, moved: false };
-    setPaused(true);
     setIsDragging(true);
     // NOT using setPointerCapture — it redirects click events away from child Links
   }
@@ -77,7 +71,6 @@ export function ProductCarousel({ initialProducts }: ProductCarouselProps) {
     // - on plain click: moved=false → click passes through ✓
     window.setTimeout(() => {
       drag.current.moved = false;
-      setPaused(false);
     }, 0);
   }
 
@@ -116,9 +109,10 @@ export function ProductCarousel({ initialProducts }: ProductCarouselProps) {
           onPointerCancel={finishDrag}
           className={cn("flex cursor-grab gap-4 overflow-x-auto md:active:cursor-grabbing [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", isDragging ? "snap-none" : "snap-x snap-mandatory")}
         >
-          {productsList.map((product, index) => (
+          {initialProducts.map((product, index) => (
             <Link
-              key={product.slug}
+              key={product.slug + index}
+              prefetch={false}
               href={`/urunler/${product.slug}`}
               draggable={false}
               onDragStart={(e) => e.preventDefault()}

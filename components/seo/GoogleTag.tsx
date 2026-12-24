@@ -13,11 +13,13 @@ declare global {
 
 export function GoogleTag({ ids }: { ids: string[] }) {
   const pathname = usePathname();
-  const initialPath = useRef(pathname);
+  const previousPath = useRef(pathname);
   const primaryId = ids[0];
 
   useEffect(() => {
-    if (!primaryId || pathname === initialPath.current || pathname.startsWith("/admin")) {
+    const previous = previousPath.current;
+    previousPath.current = pathname;
+    if (!primaryId || pathname === previous || pathname.startsWith("/admin")) {
       return;
     }
 
@@ -30,6 +32,23 @@ export function GoogleTag({ ids }: { ids: string[] }) {
       page_location: window.location.href,
       page_title: document.title,
     });
+  }, [pathname, primaryId]);
+
+  useEffect(() => {
+    if (!primaryId || pathname.startsWith("/admin")) return;
+    function contact(event: MouseEvent) {
+      const anchor = event.target instanceof Element ? event.target.closest("a") : null;
+      if (!anchor) return;
+      const method = anchor.protocol === "tel:" ? "phone" :
+        ["wa.me", "api.whatsapp.com"].includes(anchor.hostname) ||
+        (anchor.origin === location.origin && anchor.pathname === "/whatsapp") ? "whatsapp" : null;
+      if (anchor.dataset.quote === "true" || (anchor.origin === location.origin && anchor.pathname === "/kendi-sistemini-tasarla")) {
+        window.gtag?.("event","quote_click",{page_path:pathname});
+      }
+      if (method) window.gtag?.("event", "contact_click", { method, page_path: pathname });
+    }
+    document.addEventListener("click", contact, true);
+    return () => document.removeEventListener("click", contact, true);
   }, [pathname, primaryId]);
 
   if (!primaryId || pathname.startsWith("/admin")) return null;

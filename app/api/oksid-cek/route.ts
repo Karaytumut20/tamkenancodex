@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { refreshCatalog } from "@/lib/admin/catalog";
+import { readPages } from "@/lib/read-pages";
 import { XMLParser } from "fast-xml-parser";
 import { createClient } from "@supabase/supabase-js";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -90,14 +92,16 @@ function ozelliklerCikar(stok: Record<string, string>): Record<string, string> {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// GET /api/oksid-cek
+// POST /api/oksid-cek
 // ─────────────────────────────────────────────────────────────────────────────
-export async function GET() {
+export async function POST() {
   const sessionClient = await createSupabaseServerClient();
   const { data: { user } } = await sessionClient.auth.getUser();
   if (!user) {
     return NextResponse.json({ error: "Bu işlem için yönetici oturumu gerekli." }, { status: 401 });
   }
+  const { data: allowed } = await sessionClient.rpc("admin_can_manage_content");
+  if (allowed !== true) return NextResponse.json({ error: "Düzenleme yetkisi gerekli." }, { status: 403 });
   // Service Role Key ile Supabase bağlantısı (admin yetkisi gerekir)
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -124,6 +128,7 @@ export async function GET() {
       ignoreAttributes: false,
       attributeNamePrefix: "",
       parseAttributeValue: false,
+      parseTagValue: false,
       isArray: (tagName) => tagName === "Stok",
     });
     const parsed = parser.parse(xmlMetin);
@@ -153,6 +158,18 @@ export async function GET() {
     const upsertBatch: (Record<string, unknown> & { stok_kodu: string; slug: string })[] = [];
     const materialBatch: Record<string, unknown>[] = [];
 
+    const existing = await readPages((from, to) => supabase.from("oksid_urunler")
+      .select("stok_kodu,slug,barkod,urun_adi").order("id").range(from,to));
+    const manual = await readPages((from, to) => supabase.from("products")
+      .select("sku,slug").order("id").range(from,to));
+    const normalize = (code: string | null) => (code || "").trim().toLowerCase();
+    const known = new Map(existing.map(row => [normalize(row.stok_kodu), row]));
+    const paths = new Set(["katalog", ...existing.map(row => row.slug), ...manual.map(row => row.slug)]);
+    const reserved = new Set(manual.map(row => normalize(row.sku || "")));
+    const barcodeOwners = new Map(existing.filter(row => row.barkod && !/^0+$/.test(row.barkod))
+      .map(row => [row.barkod, row.stok_kodu]));
+    const names = new Map(existing.map(row => [normalize(row.urun_adi),row.stok_kodu]));
+    let failed = 0;
     for (const stok of stokListesi) {
       const anaGrup = (stok["AnaGrup_Ad"] || "").trim();
       const altGrup = (stok["AltGrup_Ad"] || "").trim();
@@ -162,15 +179,30 @@ export async function GET() {
         continue;
       }
 
-      const stokKodu = (stok["Kod"] || "").trim();
+      let stokKodu = (stok["Kod"] || "").trim();
       const urunAdi = (stok["Ad"] || "").trim();
 
       if (!stokKodu || !urunAdi) {
-        atlanan++;
+        failed++;
+        hatalar.push("Ürün adı veya stok kodu eksik.");
         continue;
       }
 
-      const slug = slugify(stokKodu + "-" + urunAdi);
+      const key = normalize(stokKodu);
+      const previous = known.get(key);
+      const barcode = (stok["Barkod"] || stok["barkod"] || "").trim();
+      const oldCode = barcodeOwners.get(barcode) || names.get(normalize(urunAdi));
+      stokKodu = previous?.stok_kodu || stokKodu;
+      const slug = previous?.slug || slugify(stokKodu + "-" + urunAdi);
+      if (reserved.has(key) || !slug || (!previous && (paths.has(slug) || oldCode))) {
+        failed++;
+        hatalar.push(oldCode && !previous ? `${stokKodu}: olası kod değişikliği, ${oldCode} ile karşılaştırın.`
+          : `${stokKodu}: stok kodu veya ürün adresi çakışıyor.`);
+        continue;
+      }
+      reserved.add(key);
+      paths.add(slug);
+      if (barcode && !/^0+$/.test(barcode)) barcodeOwners.set(barcode, stokKodu);
       const resimler = resimlerCikar(stok);
       const ozellikler = ozelliklerCikar(stok);
 
@@ -189,7 +221,7 @@ export async function GET() {
         resimler: resimler.length > 0 ? resimler : null,
         ozellikler:
           Object.keys(ozellikler).length > 0 ? ozellikler : null,
-        is_active: true,
+        // Yayın ve arşiv alanları yalnızca yönetici tarafından değiştirilir.
         // FİYAT / DÖVİZ BİLGİSİ YOK — kasıtlı olarak dahil edilmedi
       };
 
@@ -204,64 +236,51 @@ export async function GET() {
         min_stock_level: 0,
         supplier: "Oksid XML",
         description: "Oksid ürün kataloğundan otomatik aktarıldı.",
-        is_active: true,
-        deleted_at: null,
+
         updated_at: new Date().toISOString(),
       });
-      islenen++;
+
     }
 
     // Batch'lere böl (Supabase tek seferde max ~500 satır önerilir)
     const BATCH_SIZE = 200;
-    for (let i = 0; i < upsertBatch.length; i += BATCH_SIZE) {
-      const batch = upsertBatch.slice(i, i + BATCH_SIZE);
-      // A supplier title change must not change an existing product URL.
-      const { data: existing, error: lookupError } = await supabase
-        .from("oksid_urunler")
-        .select("stok_kodu, slug")
-        .in("stok_kodu", batch.map((item) => item.stok_kodu));
-      if (lookupError) {
-        console.error("[oksid-cek] Ürün adresleri okunamadı:", lookupError);
-        hatalar.push(`Ürün adresleri okunamadı: ${lookupError.message}`);
-        continue;
-      }
-      const existingSlugs = new Map(existing.map(({ stok_kodu, slug }) => [stok_kodu, slug]));
-      const { error } = await supabase
-        .from("oksid_urunler")
-        .upsert(batch.map((item) => ({ ...item, slug: existingSlugs.get(item.stok_kodu) || item.slug })), { onConflict: "stok_kodu" });
-      if (error) {
-        console.error("[oksid-cek] Batch upsert hatası:", error);
-        hatalar.push(error.message);
-      }
-    }
-
-    // Aynı ürünleri stok/malzeme modülüne de aktar. Fiyat alanlarını pakete
-    // koymadığımız için yöneticinin girdiği alış/satış fiyatları korunur.
     let stogaAktarilan = 0;
-    for (let i = 0; i < materialBatch.length; i += BATCH_SIZE) {
-      const batch = materialBatch.slice(i, i + BATCH_SIZE);
-      const { error } = await supabase
-        .from("materials")
-        .upsert(batch as any, { onConflict: "sku" });
+    let stockFailed = 0;
+    // Split failed batches to isolate bad records without losing valid neighbours.
+    async function write(start: number, end: number, depth = 0): Promise<void> {
+      const batch = upsertBatch.slice(start, end);
+      const { error } = await supabase.from("oksid_urunler")
+        .upsert(batch, {onConflict:"stok_kodu", defaultToNull:false});
       if (error) {
-        console.error("[oksid-cek] Stok aktarım hatası:", error);
-        hatalar.push(`Stok aktarımı: ${error.message}`);
-      } else {
-        stogaAktarilan += batch.length;
+        if (end - start > 1 && depth < 8 && /^2[23]/.test(error.code)) {
+          const mid = Math.floor((start + end) / 2);
+          await write(start, mid, depth + 1);
+          await write(mid, end, depth + 1);
+          return;
+        }
+        failed += batch.length;
+        hatalar.push(`${batch[0].stok_kodu} (${batch.length} ürün): ${error.message}`);
+        return;
       }
+      islenen += batch.length;
+      const stock = await supabase.from("materials")
+        .upsert(materialBatch.slice(start,end), { onConflict:"sku", defaultToNull:false });
+      if (stock.error) {
+        stockFailed += batch.length;
+        hatalar.push("Stok aktarımı: " + stock.error.message);
+      } else stogaAktarilan += batch.length;
     }
-
-    console.log(
-      `[oksid-cek] Tamamlandı. İşlenen: ${islenen}, Atlanan: ${atlanan}`,
-    );
-
+    try {
+      for (let i = 0; i < upsertBatch.length; i += BATCH_SIZE)
+        await write(i, Math.min(i + BATCH_SIZE, upsertBatch.length));
+    } finally {
+      if (islenen) refreshCatalog();
+    }
+    const success = hatalar.length === 0;
     return NextResponse.json({
-      success: true,
-      islenen,
-      stogaAktarilan,
-      atlanan,
-      hatalar: hatalar.length > 0 ? hatalar : undefined,
-    });
+      success, islenen, stogaAktarilan, atlanan, failed, stockFailed, hatalar,
+      error: success ? undefined : `${islenen} ürün kaydedildi, ${failed} ürün ve ${stockFailed} stok kaydı başarısız. ${hatalar.slice(0,5).join(" · ")}`,
+    }, {status:success ? 200 : 422});
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : String(err);
     console.error("[oksid-cek] Hata:", message);

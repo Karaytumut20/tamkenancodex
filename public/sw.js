@@ -1,16 +1,8 @@
-const CACHE_NAME = 'primesec-pwa-cache-v2';
+const CACHE_NAME = 'primesec-pwa-cache-v3';
 const OFFLINE_URL = '/offline.html';
 
 const ASSETS_TO_CACHE = [
-  '/',
   OFFLINE_URL,
-  '/images/favicon.ico',
-  '/images/favicon-16x16.png',
-  '/images/favicon-32x32.png',
-  '/images/apple-touch-icon.png',
-  '/images/android-chrome-192x192.png',
-  '/images/android-chrome-512x512.png',
-  '/images/primesec-hero-cctv-v2.webp',
 ];
 
 // Install Event
@@ -28,7 +20,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((cacheNames) => {
       return Promise.all(
         cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
+          if (cacheName.startsWith('primesec-pwa-cache-') && cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }
         })
@@ -39,39 +31,29 @@ self.addEventListener('activate', (event) => {
 
 // Fetch Event
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET' || !event.request.url.startsWith(self.location.origin)) {
-    return;
-  }
+  const { request } = event;
+  const url = new URL(request.url);
+  const navigation = request.mode === 'navigate';
+  const asset = url.pathname.startsWith('/_next/static/') || url.pathname.startsWith('/images/');
+  if (request.method !== 'GET' || url.origin !== self.location.origin ||
+      (!navigation && (!asset || url.search)) || request.headers.has('range') ||
+      /^\/(admin|api|supabase|whatsapp)(\/|$)/.test(url.pathname)) return;
 
-  // Skip admin, api, or chrome extension requests
-  if (
-    event.request.url.includes('/admin') || 
-    event.request.url.includes('/api/') ||
-    event.request.url.includes('/supabase/')
-  ) {
-    return;
-  }
+  // Keep the network response independent of background cache writes.
+  const network = fetch(request);
+  event.waitUntil(network.then(async (response) => {
+    if (url.search || response.status !== 200 || response.redirected ||
+        /private|no-store/i.test(response.headers.get('Cache-Control') || '')) return;
+    const copy = response.clone();
+    const cache = await caches.open(CACHE_NAME);
+    await cache.put(request, copy);
+  }).catch(() => {}));
 
-  event.respondWith(
-    fetch(event.request)
-      .then((response) => {
-        if (response && response.status === 200 && response.type === 'basic') {
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseClone);
-          });
-        }
-        return response;
-      })
-      .catch(() => {
-        return caches.match(event.request).then((cachedResponse) => {
-          if (cachedResponse) {
-            return cachedResponse;
-          }
-          if (event.request.headers.get('accept') && event.request.headers.get('accept').includes('text/html')) {
-            return caches.match(OFFLINE_URL);
-          }
-        });
-      })
-  );
+  event.respondWith(network.catch(async () => {
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    if (navigation) return (await cache.match(OFFLINE_URL)) || Response.error();
+    return Response.error();
+  }));
 });

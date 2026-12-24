@@ -1,6 +1,6 @@
 import { ResourceFormClient } from "@/components/admin/ResourceFormClient";
 import type { AdminResource } from "@/lib/admin/resources";
-import { getOksidProducts } from "@/lib/db";
+import { getOksidCardIndex } from "@/lib/db";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 function categoryKey(value: string) {
@@ -62,7 +62,7 @@ async function getProductCategoryOptions() {
         .eq("is_active", true)
         .order("sort_order", { ascending: true })
         .order("name", { ascending: true }),
-      getOksidProducts(),
+      getOksidCardIndex(),
     ]);
 
     if (error) return [];
