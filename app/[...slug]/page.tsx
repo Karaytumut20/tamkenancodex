@@ -32,8 +32,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   
   if (!page) return {};
   return buildMetadata({
-    title: slug === "istanbul-kamera-sistemleri" && page.metaTitle === "İstanbul Kamera Sistemleri"
-      ? "İstanbul Kamera Sistemleri | Ev ve İş Yeri Kurulumu" : page.metaTitle,
+    title: page.metaTitle,
     description: page.description,
     path: `/${slug}`,
     image: page.heroImage,

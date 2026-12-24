@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { searchCopy } from "@/data/search-copy";
 import { siteConfig } from "@/data/site";
 import legacyRedirects from "@/data/legacy-redirects.json";
 
@@ -71,8 +72,8 @@ export function isIndexableEntry(entry: SearchEntry, path: string) {
 }
 
 export function buildMetadata({
-  title,
-  description,
+  title: originalTitle,
+  description: originalDescription,
   path = "/",
   image = "/images/primesec-hero-cctv-v2.webp",
   robotsIndex = "index",
@@ -85,6 +86,7 @@ export function buildMetadata({
   twitterImage,
   article,
 }: SeoInput): Metadata {
+  const { title, description } = searchCopy(path, originalTitle, originalDescription);
   const url = resolveCanonicalUrl(path, canonicalUrl);
   const imageUrl = new URL(
     twitterImage || image,

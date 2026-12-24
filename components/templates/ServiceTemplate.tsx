@@ -145,6 +145,27 @@ Bu hizmet için detaylı bilgi ve teklif alabilir miyim?`, whatsappPhone);
                 </p>
               ))}
             </div>
+            {page.slug === "tuzla-kamera-sistemleri" && (
+              <div className="space-y-3 border-t border-border pt-6">
+                <h3 className="text-xl font-bold">Tuzla’da kamera montajı için hangi bilgiler gerekli?</h3>
+                <p>Depo veya fabrika için vardiya saatlerini, araç girişlerini ve yükleme noktalarını belirtin. Ev kurulumunda giriş kapısı ile bahçe arasındaki mesafeyi ve gece aydınlatmasını not edin. Teklifte dış ortam kameralarını, kablo metrajını ve montaj işçiliğini ayrı ayrı isteyin.</p>
+                <Link href="/blog/kamera-sistemi-kurulum-maliyeti" className="font-semibold underline">Kamera kurulum bütçenizi hesaplayın</Link>
+              </div>
+            )}
+            {page.slug === "kocaeli-kamera-sistemleri" && (
+              <div className="space-y-3 border-t border-border pt-6">
+                <h3 className="text-xl font-bold">Fabrika ve depo için kayıt kapasitesi nasıl belirlenir?</h3>
+                <p>Mal kabulde bir teslimatın kaç gün sonra kontrol edildiğini belirleyin. Örneğin sevkiyatlar ay sonunda karşılaştırılıyorsa ilk günün görüntülerine o tarihte de erişmeniz gerekir. Teklifte kullanılabilir disk alanını ve her kamera için varsayılan veri hızını sorun.</p>
+                <Link href="/blog/guvenlik-kamerasi-kayit-suresi-nasil-hesaplanir" className="font-semibold underline">Kamera sayısına göre kayıt süresini hesaplayın</Link>
+              </div>
+            )}
+            {page.slug === "istanbul-kamera-sistemleri" && (
+              <div className="space-y-3 border-t border-border pt-6">
+                <h3 className="text-xl font-bold">İstanbul’da kurumsal kamera kurulumu nasıl planlanır?</h3>
+                <p>Her şube için mevcut kamera modellerini, kablo tipini ve kayıt cihazının boş kanallarını listeleyin. CCTV montajı teklifinde hangi bağlantıların yeniden kullanılacağını, IP kamera kurulumu için hangi noktalara ağ hattı çekileceğini ayrı ayrı işaretletin. Canlı görüntüyü ve eski kayıtları kimlerin açabileceğini şube bazında belirleyin.</p>
+                <Link href="/kamera-sistemleri/is-yeri-kamera-kurulumu" className="font-semibold underline">İş yeri güvenlik kamerası kurulumunu inceleyin</Link>
+              </div>
+            )}
             {areaPlan && (
               <Link href={serviceLink} className="inline-block font-semibold text-primary-700 underline underline-offset-4">
                 {serviceLink === "/kamera-sistemleri" ? "Kamera sistemlerini karşılaştırın" : serviceLink === "/alarm-sistemleri" ? "Alarm sistemlerini inceleyin" : "Güvenlik sisteminizi planlayın"}

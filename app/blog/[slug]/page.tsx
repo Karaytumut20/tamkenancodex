@@ -31,15 +31,9 @@ export async function generateMetadata({
   const { slug } = await params;
   const post = await getBlogPostBySlug(slug);
   if (!post) return {};
-  const recording = slug === "guvenlik-kamerasi-kayit-suresi-nasil-hesaplanir";
-  const store = slug === "magaza-hirsiz-alarm-sistemi-nasil-secilir";
   return buildMetadata({
-    title: recording && post.metaTitle === "Kamera Kayıt Süresi Nasıl Hesaplanır? | PrimeSec"
-      ? "Kamera Kayıt Süresi Hesaplama | Disk Kaç Gün Kaydeder?"
-      : store && post.metaTitle === "Mağaza Hırsız Alarm Sistemi Seçim Rehberi"
-      ? "Mağaza Alarm Sistemi Seçimi | Sensörler ve Kurulum"
-      : post.metaTitle || `${post.title} | PrimeSec Teknoloji`,
-    description: recording && post.description.startsWith("Güvenlik kamerası kayıt süresini kamera sayısı") ? "Diskiniz kaç gün kayıt tutar? Kamera sayısı, veri hızı ve disk kapasitesini girin. Hedef kayıt süresi için gereken TB değerini hemen hesaplayın." : post.description,
+    title: post.metaTitle || `${post.title} | PrimeSec Teknoloji`,
+    description: post.description,
     path: `/blog/${post.slug}`,
     image: post.image,
     article: { publishedTime: post.date, modifiedTime: post.updatedAt, section: post.category },
@@ -136,6 +130,20 @@ export default async function BlogDetailPage({
           </div>
 
           {(recording || cost) && <PlanningTool key={slug} cost={cost} />}
+          {slug === "nvr-kayit-cihazi-secerken-nelere-dikkat-edilmeli" && (
+            <section className="mb-8 space-y-3 leading-7">
+              <h2 className="text-2xl font-bold">NVR nedir ve ne işe yarar?</h2>
+              <p>NVR, IP kameraların ağ üzerinden gönderdiği görüntüleri diske kaydeden ve geçmiş kayıtları izlemenizi sağlayan cihazdır. Sekiz kamera için en az sekiz kanal gerekir. Her kamera 4 Mbit/sn gönderiyorsa toplam 32 Mbit/sn giriş trafiği oluşur. Cihazın giriş bant genişliğini ve kameraları doğrudan besleyecekseniz PoE güç bütçesini de kontrol edin.</p>
+              <Link className="font-semibold underline" href="/blog/nvr-dvr-karsilastirma-mevcut-kameralar">Mevcut kameralarınız için NVR ve DVR’ı karşılaştırın</Link>
+            </section>
+          )}
+          {slug === "magaza-hirsiz-alarm-sistemi-nasil-secilir" && (
+            <section className="mb-8 space-y-3 leading-7">
+              <h2 className="text-2xl font-bold">Market alarm sistemleri nasıl bölgelere ayrılır?</h2>
+              <p>Sabah mal kabulü satıştan önce başlıyorsa depo kapısı ile müşteri girişini ayrı bölgeler olarak planlayın. Böylece teslimat sırasında satış alanının alarmı kurulu kalabilir. Keşifte kepenk kapalıyken kablosuz sensörlerin bağlantısını ve raflar doluyken hareket sensörlerinin görüşünü test ettirin.</p>
+              <Link className="font-semibold underline" href="/blog/kablolu-kablosuz-alarm-maliyet-karsilastirmasi">Kablolu ve kablosuz alarm maliyetlerini karşılaştırın</Link>
+            </section>
+          )}
           {/* Premium Image Container */}
           <div className="relative group">
             <div className="absolute inset-0 bg-white rounded-[40px] blur-2xl -z-10" />
