@@ -41,12 +41,19 @@ export async function saveSetting(
   const supabase = await createSupabaseServerClient();
 
   try {
+    if (formData.get("popup.active") === "true" && !String(formData.get("popup.title") || "").trim()) {
+      throw new Error("Aktif kampanya için bir başlık girin.");
+    }
+    const target = String(formData.get("popup.button_url") || "").trim();
+    if (target && !/^(?:\/(?![\/\\])|https?:\/\/|tel:|mailto:)/i.test(target)) {
+      throw new Error("Kampanya bağlantısı için /iletisim gibi bir yol veya tam bir adres girin.");
+    }
     const rows: { key: string; value: { value: string } }[] = [];
     for (const key of knownKeys) {
       const rawValue = formData.get(key);
       if (rawValue === null) continue;
       const value = String(rawValue).trim();
-      if (value) rows.push({ key, value: { value } });
+      if (value || key.startsWith("popup.")) rows.push({ key, value: { value } });
     }
 
     if (rows.length > 0) {

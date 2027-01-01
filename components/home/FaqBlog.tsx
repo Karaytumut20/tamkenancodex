@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useAutoplay } from "./useAutoplay";
-import Image from "next/image";
+import { BlogCover } from "@/components/blog/BlogCover";
 import Link from "next/link";
 import { Plus, ChevronRight, ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/cn";
@@ -158,7 +158,7 @@ export function FaqBlog({ initialBlogPosts, initialFaqs, whatsappPhone }: FaqBlo
                     className="group flex w-full flex-col overflow-hidden rounded-[24px] border border-white bg-white p-4 transition md:hover:border-cyan-500"
                   >
                     <div className="relative h-48 w-full overflow-hidden rounded-[20px] bg-white flex items-center justify-center p-4">
-                      <Image
+                      <BlogCover
                         src={post.image}
                         alt={post.title}
                         fill

@@ -1,5 +1,5 @@
 import { PlanningTool } from "@/components/blog/PlanningTool";
-import Image from "next/image";
+import { BlogCover } from "@/components/blog/BlogCover";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
 import {
@@ -148,7 +148,7 @@ export default async function BlogDetailPage({
           <div className="relative group">
             <div className="absolute inset-0 bg-white rounded-[40px] blur-2xl -z-10" />
             <div className="relative h-[360px] md:h-[500px] overflow-hidden rounded-[40px] border border-border bg-white p-6 md:p-10 flex items-center justify-center">
-              <Image
+              <BlogCover
                 src={post.image}
                 alt={post.imageAlt || post.title}
                 fill

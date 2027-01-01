@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState, useState } from "react";
+import { HomePopup } from "@/components/home/HomePopup";
 import { saveSetting } from "./actions";
 
 type SettingItem = {
@@ -57,6 +58,7 @@ function SettingCard({ item }: { item: SettingItem }) {
             name={item.key}
             defaultValue={item.currentValue}
             placeholder={item.placeholder}
+            min={item.key === "popup.cooldown" ? 0 : undefined}
             className="mt-3 w-full rounded-xl border-2 border-slate-200 bg-white px-4 h-14 text-base font-semibold outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-100 transition-colors"
           />
         )}
@@ -66,7 +68,8 @@ function SettingCard({ item }: { item: SettingItem }) {
 }
 
 export function SettingsForm({ items }: { items: SettingItem[] }) {
-  const [state, formAction] = useActionState(saveSetting, { success: false, error: null });
+  const [preview, setPreview] = useState<FormData | null>(null);
+  const [state, formAction, pending] = useActionState(saveSetting, { success: false, error: null });
 
   // Split into contact, site, seo and popup groups
   const whatsappItems = items.filter((i) => i.key.includes(".whatsapp"));
@@ -76,7 +79,26 @@ export function SettingsForm({ items }: { items: SettingItem[] }) {
   const popupItems = items.filter((i) => i.key.startsWith("popup."));
 
   return (
-    <form action={formAction} className="space-y-6">
+    <>
+    {preview && (
+      <HomePopup
+        active
+        title={String(preview.get("popup.title") || "").trim() || "Kampanya başlığı"}
+        content={String(preview.get("popup.content") || "")}
+        imageUrl={String(preview.get("popup.image_url") || "").trim()}
+        buttonLabel={String(preview.get("popup.button_label") || "")}
+        buttonUrl={String(preview.get("popup.button_url") || "")}
+        onPreviewClose={() => setPreview(null)}
+      />
+    )}
+    <form
+      className="space-y-6"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(() => formAction(data));
+      }}
+    >
       {state.success && (
         <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50 p-4 text-base font-black text-emerald-700">
           ✅ Bilgileriniz başarıyla kaydedildi!
@@ -96,6 +118,16 @@ export function SettingsForm({ items }: { items: SettingItem[] }) {
             <SettingCard key={item.key} item={item} />
           ))}
         </div>
+        <p className="mt-4 text-sm text-slate-600">
+          Aktif kampanya ana sayfada 2 saniye sonra açılır. Önizleme kaydetmeden çalışır ve ziyaretçilere gösterilmez.
+        </p>
+        <button
+          type="button"
+          className="mt-3 rounded-xl bg-slate-900 px-5 py-3 font-bold text-white"
+          onClick={(event) => setPreview(new FormData(event.currentTarget.form!))}
+        >
+          Kampanyayı önizle
+        </button>
       </section>
 
       {/* Contact info */}
@@ -147,11 +179,14 @@ export function SettingsForm({ items }: { items: SettingItem[] }) {
       <div className="sticky bottom-4 z-10">
         <button
           type="submit"
+          disabled={pending}
+          aria-busy={pending}
           className="w-full sm:w-auto inline-flex h-14 items-center justify-center rounded-xl bg-cyan-600 border-2 border-cyan-700 px-10 text-base font-black text-white hover:bg-cyan-700 transition-all shadow-lg"
         >
-          💾 Bilgileri Kaydet
+          {pending ? "Kaydediliyor…" : "Bilgileri Kaydet"}
         </button>
       </div>
     </form>
+    </>
   );
 }

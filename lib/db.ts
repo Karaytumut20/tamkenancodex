@@ -8,7 +8,7 @@ import { createClient } from "@supabase/supabase-js";
 import { hasSupabasePublicEnv, requireSupabasePublicEnv } from "@/lib/supabase/env";
 import { products as staticProducts, productCategories, type Product } from "@/data/products";
 import { services as staticServices, type ServicePage } from "@/data/services";
-import { blogPosts as staticBlogPosts, type BlogPost } from "@/data/blog";
+import { blogPosts as staticBlogPosts } from "@/data/blog";
 import { locations as staticLocations } from "@/data/locations";
 import {
   corporatePages as staticCorporatePages,
@@ -713,13 +713,38 @@ export const getServiceBySlug = cache(async function getServiceBySlug(
 // BLOG POSTS
 // ─────────────────────────────────────────────────────────────────────────────
 
+// Only legacy guides that had no CMS entry when the lists were separated.
+// Unpublishing a CMS post must not reveal an earlier draft with the same slug.
+const legacyGuides = new Set([
+  "kamera-sistemi-kurulum-maliyeti",
+  "nvr-dvr-karsilastirma-mevcut-kameralar",
+  "kablolu-kablosuz-alarm-maliyet-karsilastirmasi",
+  "su-baskini-alarmi-ne-ise-yarar",
+  "akilli-ev-sistemleri-ile-guvenlik-nasil-artirilir",
+  "arac-takip-sistemi-isletmelere-ne-saglar",
+  "kapi-gecis-sistemleri-nerelerde-kullanilir",
+  "pdks-personel-takip-sistemi-nedir",
+  "yangin-alarmi-neden-onemlidir",
+  "is-yeri-alarm-sistemi-nasil-secilir",
+  "kablosuz-alarm-sistemi-avantajlari",
+  "dahua-kamera-sistemleri-hangi-alanlarda-kullanilir",
+  "hikvision-kamera-sistemleri-nedir",
+]);
+
+function blogCover(url?: string | null) {
+  const src = url?.trim();
+  if (!src || src.startsWith("https://hikvisiontr.net/content/images/thumbs/0001832_")) {
+    return "/images/primesec-hero-cctv-v2.webp";
+  }
+  return src;
+}
+
 export const getBlogPosts = cache(async function getBlogPosts(): Promise<
   any[]
 > {
-  const publishedGuides = staticBlogPosts.filter((post) => post.robotsIndex !== "noindex");
   try {
     const supabase = getSupabase();
-    if (!supabase) return publishedGuides; // Local guides are available without a CMS connection.
+    if (!supabase) return [];
     const { data: dbPosts, error } = await supabase
       .from("blog_posts")
       .select("id, slug, title, meta_description, excerpt, content, published_at, created_at, updated_at, reading_time, cover_image_url, robots_index, canonical_url, sitemap_include, redirect_to, categories(name)")
@@ -727,7 +752,7 @@ export const getBlogPosts = cache(async function getBlogPosts(): Promise<
       .order("published_at", { ascending: false });
 
     if (error || !dbPosts || dbPosts.length === 0) {
-      return publishedGuides;
+      return [];
     }
 
     const publishedPosts = (dbPosts as any[]).map((post) => {
@@ -749,19 +774,17 @@ export const getBlogPosts = cache(async function getBlogPosts(): Promise<
           : dateStr,
         readTime: post.reading_time || readingTime(post.content || ""),
 
-        image: post.cover_image_url || "/images/blog-security.svg",
+        image: blogCover(post.cover_image_url),
         robotsIndex: post.robots_index ?? "index",
         canonicalUrl: post.canonical_url,
         sitemapInclude: post.sitemap_include ?? true,
         redirectTo: post.redirect_to,
       };
     });
-    const publishedSlugs = new Set(publishedPosts.map((post) => post.slug));
-    return [...publishedPosts, ...publishedGuides.filter((guide) => !publishedSlugs.has(guide.slug))]
-      .sort((a, b) => b.date.localeCompare(a.date));
+    return publishedPosts;
   } catch (err) {
     console.error("Error in getBlogPosts:", err);
-    return publishedGuides;
+    return [];
   }
 });
 
@@ -770,7 +793,7 @@ export const getBlogPostBySlug = cache(async function getBlogPostBySlug(
 ): Promise<any | null> {
   try {
     const supabase = getSupabase();
-    if (!supabase) return staticBlogPosts.find((item) => item.slug === slug) || null;
+    if (!supabase) return null;
     const { data: post, error } = await supabase
       .from("blog_posts")
       .select("*, categories(name)")
@@ -778,8 +801,12 @@ export const getBlogPostBySlug = cache(async function getBlogPostBySlug(
       .eq("status", "published")
       .maybeSingle();
 
-    if (error || !post) {
-      return staticBlogPosts.find((item) => item.slug === slug) || null;
+    if (error) return null;
+    if (!post) {
+      // Keep existing guide links usable without listing them as editorial posts.
+      if (!legacyGuides.has(slug)) return null;
+      const guide = staticBlogPosts.find((item) => item.slug === slug && item.robotsIndex !== "noindex");
+      return guide ? { ...guide, robotsIndex: "noindex" } : null;
     }
 
     const postData = post as any;
@@ -808,7 +835,7 @@ export const getBlogPostBySlug = cache(async function getBlogPostBySlug(
         : dateStr,
       readTime: postData.reading_time || readingTime(postData.content || ""),
       imageAlt: postData.cover_image_alt || postData.title,
-      image: postData.cover_image_url || "/images/blog-security.svg",
+      image: blogCover(postData.cover_image_url),
       body:
         paragraphs.length > 0
           ? paragraphs
@@ -831,7 +858,7 @@ export const getBlogPostBySlug = cache(async function getBlogPostBySlug(
     };
   } catch (err) {
     console.error("Error in getBlogPostBySlug:", err);
-    return staticBlogPosts.find((item) => item.slug === slug) || null;
+    return null;
   }
 });
 
